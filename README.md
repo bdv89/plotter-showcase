@@ -160,6 +160,7 @@ cd web\frontend; npm run lint          # ESLint
 - **[web/deploy/DEPLOY.md](web/deploy/DEPLOY.md)** — environments (beta / prod), release cycle, nginx, Windows services (FR)
 - **[CHANGELOG.md](CHANGELOG.md)** — release notes
 - **[docs/SHOWCASE.md](docs/SHOWCASE.md)** — guided tour with screenshots
+- **[docs/METADATA.md](docs/METADATA.md)** — experimental metadata schema (draft), confidentiality, RO-Crate exchange format
 - **[docs/](docs/)** — denoising, baseline correction, performance notes
 
 ## Releases

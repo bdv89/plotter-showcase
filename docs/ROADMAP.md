@@ -9,7 +9,7 @@ pipeline (see [RAISE_alignment.md](RAISE_alignment.md)).
 Attach the experimental context (sample, process parameters, instrument, operator, software
 version, processing applied) to every file and session, as **JSON-LD following RO-Crate**,
 with column units described by Frictionless Table Schema / CSVW and domain terms aligned with
-EMMO. Details and status: [SHOWCASE.md § ONGOING](SHOWCASE.md#ongoing--experimental-metadata-in-a-standard-format).
+EMMO. Design: [METADATA.md](METADATA.md). Status: [SHOWCASE.md § ONGOING](SHOWCASE.md#ongoing--experimental-metadata-in-a-standard-format).
 
 ## Data
 - **Pivot data model** shared with partner labs, converting heterogeneous instrument outputs

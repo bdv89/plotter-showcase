@@ -112,6 +112,9 @@ interoperable is a **shared vocabulary on top of the JSON**. The approach under 
 | Domain terms | **[EMMO](https://emmo-repo.github.io/)** (European Materials & Modelling Ontology) and its domain extensions | Shared definitions of materials-science concepts (process, property, measurement) used across EU materials projects. |
 | Processing provenance | **[W3C PROV](https://www.w3.org/TR/prov-overview/)** terms inside RO-Crate | Records which processing (method, parameters, software version) produced each value. |
 
+**Detailed design**: [METADATA.md](METADATA.md) (schema v0, confidentiality levels, RO-Crate
+exchange format, EMMO alignment plan).
+
 **Status**:
 
 - [x] Processing parameters and extraction recipes are already stored with the data in each
