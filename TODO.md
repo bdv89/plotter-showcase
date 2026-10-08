@@ -1,5 +1,21 @@
 # TODO
 
+## Next (by priority, after v0.3.0)
+
+1. **Fix the known issues below**, starting with the axis tick labels after rapid style edits:
+   it is the most visible to users and can affect an exported figure.
+2. **Scientific validation tests + CI**: test computed results against independent references
+   (statistics vs NumPy/SciPy, extractions on analytic signals, CSV/European/units/BOM parsing),
+   using the synthetic dataset; GitHub Actions running pytest, Vitest, ruff, ESLint and the
+   build, with a badge in the README.
+3. **Real-usage figures** from the production Metrics tab (period, active days, unique users,
+   requests, files processed) to back "in production for months" in the README and the proposal.
+4. **Remove the stale `.jj` folder** in the prod folder (`…\260324`): out of sync since the
+   2026-10-06 history rewrite (backed up), unless Jujutsu is still used.
+5. **In-app tutorial screenshots** (`web/frontend/public/tutorial/`) still show real tribology
+   tests (`Essai_70…`) and are public through the showcase: redo them with the synthetic
+   dataset and adapt the tutorial text, if real data must not be shown.
+
 ## Known issues
 
 - **Axis tick labels after rapid style edits**: when several figure settings change in quick
