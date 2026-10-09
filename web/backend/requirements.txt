@@ -14,3 +14,7 @@ python-multipart==0.0.29
 # matplotlib ne sert QU'À la figure de lecture du MCP, jamais au frontend.
 mcp==1.26.0
 matplotlib==3.10.8
+
+# Contrôle des métadonnées d'essai (core/metadata.py, vocab/meta.schema.json). Déjà tiré par mcp,
+# déclaré ici parce que le code l'importe directement.
+jsonschema==4.26.0

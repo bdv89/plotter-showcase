@@ -1,0 +1,72 @@
+{
+  "schema": 3,
+  "experiment_id": "NIP_2026-10-09_02",
+  "uuid": "7740c81a35a557e0b27b2700844a62b0",
+  "dates": {
+    "debut": "2026-10-09T10:00:00+02:00",
+    "fin": "2026-10-09T11:00:00+02:00"
+  },
+  "fiche": {
+    "operateur": "Demo operator",
+    "objectif": "Effect of bath pH on the internal stress of electroless Ni-P (synthetic demo)",
+    "projet": "DEMO",
+    "procede": "electroless",
+    "echantillon": {
+      "id": "DEMO-0002",
+      "materiau": "Low-carbon steel",
+      "surface_cm2": 10,
+      "preparation": "Degreasing, acid pickling"
+    },
+    "instrument": {
+      "modele": "Synthetic generator",
+      "numero_serie": null,
+      "logiciel": "examples/make_demo_data.py",
+      "version": "1"
+    },
+    "bain": {
+      "composition": "Nickel sulfate / sodium hypophosphite",
+      "concentration": "6 g/L Ni",
+      "temperature_C": 88,
+      "pH": 4.5,
+      "reference": "DEMO-BATH-1"
+    },
+    "tags": [
+      "synthetic",
+      "demo",
+      "pH4.5",
+      "r2"
+    ],
+    "notes": "Synthetic data generated for documentation; not measured."
+  },
+  "confidentialite": {
+    "niveau": "public",
+    "client": null,
+    "fin_embargo": null,
+    "licence": "CC-BY-4.0"
+  },
+  "donnees": {
+    "NiP_pH4.5_r2.csv": {
+      "format": "text/csv",
+      "separateur": ";",
+      "decimale": ",",
+      "colonnes": {
+        "Time (min)": {
+          "grandeur": "temps",
+          "unite": "min"
+        },
+        "Thickness (µm)": {
+          "grandeur": "epaisseur_depot",
+          "unite": "um"
+        },
+        "Stress (MPa)": {
+          "grandeur": "contrainte_interne",
+          "unite": "MPa"
+        }
+      }
+    }
+  },
+  "empreintes": {
+    "NiP_pH4.5_r2.csv": "175976b50094be8ce4553b73c79759863f74ed6001fe52e716d07bf81d440637"
+  },
+  "historique": []
+}

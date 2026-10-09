@@ -1,0 +1,18 @@
+{
+  "_comment": "Shared quantity keys ('grandeur' in _meta.json). 'units' = allowed UCUM codes (vocab/units.json). 'emmo' = EMMO / CHAMEO class IRI, null while not identified (see docs/METADATA.md §6). Never invent an IRI: leave null until checked.",
+  "temps":                  { "en": "time",                         "fr": "temps",                       "units": ["s", "min", "h"],     "emmo": null },
+  "position":               { "en": "position",                     "fr": "position",                    "units": ["um", "mm"],          "emmo": null },
+  "epaisseur_depot":        { "en": "coating thickness",            "fr": "épaisseur du dépôt",          "units": ["um", "mm"],          "emmo": null },
+  "contrainte_interne":     { "en": "internal (residual) stress",   "fr": "contrainte interne",          "units": ["MPa", "Pa"],         "emmo": null },
+  "force":                  { "en": "force",                        "fr": "force",                       "units": ["N"],                 "emmo": null },
+  "coefficient_frottement": { "en": "friction coefficient",         "fr": "coefficient de frottement",   "units": ["1"],                 "emmo": null },
+  "tension":                { "en": "voltage",                      "fr": "tension",                     "units": ["V", "mV"],           "emmo": null },
+  "potentiel_electrode":    { "en": "electrode potential",          "fr": "potentiel d'électrode",       "units": ["V", "mV"],           "emmo": null },
+  "courant":                { "en": "electric current",             "fr": "courant",                     "units": ["A", "mA"],           "emmo": null },
+  "temperature":            { "en": "temperature",                  "fr": "température",                 "units": ["Cel", "K"],          "emmo": null },
+  "frequence":              { "en": "frequency",                    "fr": "fréquence",                   "units": ["Hz"],                "emmo": null },
+  "pH":                     { "en": "pH",                           "fr": "pH",                          "units": ["1"],                 "emmo": null },
+  "concentration_massique": { "en": "mass concentration",           "fr": "concentration massique",      "units": ["g/L"],               "emmo": null },
+  "concentration_molaire":  { "en": "amount concentration",         "fr": "concentration molaire",       "units": ["mol/L"],             "emmo": null },
+  "fraction":               { "en": "fraction",                     "fr": "fraction",                    "units": ["%", "1"],            "emmo": null }
+}

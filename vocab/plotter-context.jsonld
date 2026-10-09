@@ -1,0 +1,27 @@
+{
+  "@context": {
+    "@version": 1.1,
+    "@vocab": "urn:materianova:plotter:vocab:",
+    "schema": "https://schema.org/",
+    "xsd": "http://www.w3.org/2001/XMLSchema#",
+    "unit": "http://qudt.org/vocab/unit/",
+
+    "experiment_id": "schema:identifier",
+    "uuid": "schema:identifier",
+    "debut": { "@id": "schema:startTime", "@type": "xsd:dateTime" },
+    "fin": { "@id": "schema:endTime", "@type": "xsd:dateTime" },
+
+    "operateur": "schema:agent",
+    "instrument": "schema:instrument",
+    "modele": "schema:model",
+    "numero_serie": "schema:serialNumber",
+    "version": "schema:softwareVersion",
+    "tags": "schema:keywords",
+
+    "niveau": "schema:conditionsOfAccess",
+    "licence": "schema:license",
+
+    "unite": "schema:unitText",
+    "sha256": { "@id": "urn:materianova:plotter:vocab:sha256", "@type": "xsd:string" }
+  }
+}

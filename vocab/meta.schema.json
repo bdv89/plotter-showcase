@@ -1,0 +1,117 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:materianova:plotter:meta-schema:v0",
+  "title": "Experiment metadata (<experiment_id>_meta.json) — schema v0",
+  "description": "See docs/METADATA.md. Extends PEOscillo's schema 2 without removing anything: unknown keys are allowed. A schema-2 file (PEOscillo) is checked with the core rules only; schema 3 adds the project and the confidentiality block. Units and quantities are checked against vocab/units.json and vocab/quantities.json by core/metadata.py.",
+  "type": "object",
+  "required": ["experiment_id", "uuid", "schema", "fiche"],
+  "properties": {
+    "schema": { "enum": [2, 3] },
+    "experiment_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9-]*_[0-9]{4}-[0-9]{2}-[0-9]{2}_[0-9]{2,}$"
+    },
+    "uuid": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+    "dates": {
+      "type": "object",
+      "properties": {
+        "debut": { "type": ["string", "null"], "format": "date-time" },
+        "fin": { "type": ["string", "null"], "format": "date-time" }
+      }
+    },
+    "fiche": { "$ref": "#/$defs/fiche" },
+    "confidentialite": { "$ref": "#/$defs/confidentialite" },
+    "donnees": {
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/fichier" }
+    },
+    "empreintes": {
+      "type": "object",
+      "additionalProperties": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "schema": { "const": 3 } } },
+      "then": {
+        "required": ["confidentialite"],
+        "properties": { "fiche": { "required": ["projet"] } }
+      }
+    }
+  ],
+  "$defs": {
+    "texte": { "type": "string", "minLength": 1, "pattern": "\\S" },
+    "fiche": {
+      "type": "object",
+      "required": ["operateur", "objectif", "echantillon"],
+      "properties": {
+        "operateur": { "$ref": "#/$defs/texte" },
+        "objectif": { "$ref": "#/$defs/texte" },
+        "projet": { "$ref": "#/$defs/texte" },
+        "procede": {
+          "type": "string",
+          "examples": ["PEO", "electroless", "electroplating"]
+        },
+        "echantillon": {
+          "type": "object",
+          "required": ["id"],
+          "properties": {
+            "id": { "$ref": "#/$defs/texte" },
+            "materiau": { "type": "string" },
+            "surface_cm2": { "type": ["number", "string"] },
+            "preparation": { "type": "string" }
+          }
+        },
+        "instrument": {
+          "type": "object",
+          "properties": {
+            "modele": { "type": "string" },
+            "numero_serie": { "type": ["string", "null"] },
+            "logiciel": { "type": "string" },
+            "version": { "type": "string" }
+          }
+        },
+        "bain": { "type": "object" },
+        "consigne": { "type": "object" },
+        "tags": { "type": "array", "items": { "type": "string" } },
+        "notes": { "type": "string" }
+      }
+    },
+    "confidentialite": {
+      "type": "object",
+      "required": ["niveau"],
+      "properties": {
+        "niveau": { "enum": ["public", "consortium", "internal", "confidential"] },
+        "client": { "type": ["string", "null"] },
+        "fin_embargo": { "type": ["string", "null"], "format": "date" },
+        "licence": { "type": ["string", "null"] }
+      },
+      "if": { "properties": { "niveau": { "const": "confidential" } } },
+      "then": {
+        "required": ["client"],
+        "properties": { "client": { "$ref": "#/$defs/texte" } }
+      }
+    },
+    "fichier": {
+      "type": "object",
+      "required": ["colonnes"],
+      "properties": {
+        "format": { "type": "string" },
+        "separateur": { "type": "string" },
+        "decimale": { "enum": [".", ","] },
+        "colonnes": {
+          "type": "object",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["grandeur", "unite"],
+            "properties": {
+              "grandeur": { "type": "string", "pattern": "^[a-z0-9_]+$" },
+              "unite": { "type": "string", "minLength": 1 },
+              "description": { "type": "string" }
+            }
+          }
+        }
+      }
+    }
+  }
+}

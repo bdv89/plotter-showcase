@@ -139,7 +139,8 @@ web/deploy/     deploy.ps1 (beta from the working copy, prod from a git tag), NS
 tests/          Backend tests (pytest)
 docs/           Technical notes, showcase (SHOWCASE.md, screenshots/); docs/legacy/ = archived desktop app
 examples/       Synthetic demo dataset and its generator
-tools/          Licence inventory, benchmark, public showcase publication (with leak check)
+tools/          Licence inventory, benchmark, metadata validator, public showcase publication (with leak check)
+vocab/          Shared vocabulary for experiment metadata: JSON Schema, JSON-LD context, quantities, units
 ```
 
 A former PyQt5 desktop version is archived under the git tag `legacy-desktop-2026-06-21`.

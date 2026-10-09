@@ -1,0 +1,23 @@
+{
+  "_comment": "Allowed units: UCUM code -> label and QUDT unit IRI (http://qudt.org/vocab/unit/...). Add a unit here before using it in a _meta.json. See vocab/README.md.",
+  "s":     { "label": "second",               "qudt": "http://qudt.org/vocab/unit/SEC" },
+  "min":   { "label": "minute",               "qudt": "http://qudt.org/vocab/unit/MIN" },
+  "h":     { "label": "hour",                 "qudt": "http://qudt.org/vocab/unit/HR" },
+  "um":    { "label": "micrometre",           "qudt": "http://qudt.org/vocab/unit/MicroM" },
+  "mm":    { "label": "millimetre",           "qudt": "http://qudt.org/vocab/unit/MilliM" },
+  "cm2":   { "label": "square centimetre",    "qudt": "http://qudt.org/vocab/unit/CentiM2" },
+  "Pa":    { "label": "pascal",               "qudt": "http://qudt.org/vocab/unit/PA" },
+  "MPa":   { "label": "megapascal",           "qudt": "http://qudt.org/vocab/unit/MegaPA" },
+  "N":     { "label": "newton",               "qudt": "http://qudt.org/vocab/unit/N" },
+  "Cel":   { "label": "degree Celsius",       "qudt": "http://qudt.org/vocab/unit/DEG_C" },
+  "K":     { "label": "kelvin",               "qudt": "http://qudt.org/vocab/unit/K" },
+  "Hz":    { "label": "hertz",                "qudt": "http://qudt.org/vocab/unit/HZ" },
+  "V":     { "label": "volt",                 "qudt": "http://qudt.org/vocab/unit/V" },
+  "mV":    { "label": "millivolt",            "qudt": "http://qudt.org/vocab/unit/MilliV" },
+  "A":     { "label": "ampere",               "qudt": "http://qudt.org/vocab/unit/A" },
+  "mA":    { "label": "milliampere",          "qudt": "http://qudt.org/vocab/unit/MilliA" },
+  "%":     { "label": "percent",              "qudt": "http://qudt.org/vocab/unit/PERCENT" },
+  "1":     { "label": "dimensionless",        "qudt": "http://qudt.org/vocab/unit/UNITLESS" },
+  "g/L":   { "label": "gram per litre",       "qudt": "http://qudt.org/vocab/unit/GM-PER-L" },
+  "mol/L": { "label": "mole per litre",       "qudt": "http://qudt.org/vocab/unit/MOL-PER-L" }
+}
