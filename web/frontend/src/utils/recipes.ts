@@ -8,7 +8,7 @@ import type { ExtractRecipe } from '../types';
 // like /plot-data. Returns how many files got a value.
 export async function runRecipe(colName: string, recipe: ExtractRecipe, fileIds: string[]): Promise<number> {
   const { processing, setExtractedColumn } = useAppStore.getState();
-  const result = await extractData({ file_ids: fileIds, ...recipe, processing });
+  const result = await extractData({ file_ids: fileIds, ...recipe, processing, column_name: colName });
   let ok = 0;
   Object.entries(result.results).forEach(([fileId, value]) => {
     // 6 = what api/extract.py actually rounded to (its Pydantic default);

@@ -274,6 +274,13 @@ button:disabled {
   min-width: 0;
 }
 
+.share-link {
+  flex: 1;
+  min-width: 0;
+  font-family: monospace;
+  font-size: 12px;
+}
+
 .watch-hint {
   flex-basis: 100%;
   color: var(--text-dim);

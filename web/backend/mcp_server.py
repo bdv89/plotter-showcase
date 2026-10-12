@@ -46,6 +46,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 from api.extract import extract_single  # noqa: E402
 from api.plot import get_plot_data  # noqa: E402
 from api.pool import load_pool  # noqa: E402
+from api.share import create_snapshot, share_url  # noqa: E402
 from api.upload import ALLOWED_EXTENSIONS, upload_files  # noqa: E402
 from config import SHARE_PATH  # noqa: E402
 from core.db_schema import save_to_sqlite  # noqa: E402
@@ -605,5 +606,28 @@ async def save(name: str, ctx: Context) -> dict:
             "files": count,
             "size_kb": round(os.path.getsize(path) / 1024, 1),
         }
+
+    return await anyio.to_thread.run_sync(impl)
+
+
+@mcp.tool()
+async def share(ctx: Context) -> dict:
+    """Crée un lien de partage vers l'état actuel de la session (instantané, 90 jours).
+
+    À donner au scientifique pour qu'il VÉRIFIE l'analyse : il ouvre le lien dans son
+    navigateur et retrouve les fichiers, les colonnes tracées, les traitements et les
+    extractions, prêts à explorer — dans un onglet à part, sans toucher à sa propre session.
+    Sans PUBLIC_URL côté serveur, `link` n'est que `?share=<jeton>` : l'ajouter à l'adresse
+    de Plotter (ex. http://<serveur>/plotter/?share=<jeton>).
+    """
+    sid = _sid(ctx)
+
+    def impl() -> dict:
+        with _session(sid) as state:
+            try:
+                snap = create_snapshot(state)
+            except HTTPException as exc:
+                return {"error": str(exc.detail)}
+        return {"link": share_url(snap["token"]), "expires": snap["expires"], "files": snap["files"]}
 
     return await anyio.to_thread.run_sync(impl)

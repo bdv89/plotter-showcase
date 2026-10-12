@@ -30,6 +30,9 @@ experimental metadata (JSON-LD / RO-Crate).
 - **Lightweight server**: about 240 MB of RAM and no CPU at rest. A 200,000-point signal is
   plotted in about 50 ms. It runs on an ordinary lab PC, with no GPU and no cloud
   ([figures below](#lightweight-by-design)).
+- **Share a link**: send a link, and the recipient opens Plotter with the same data, figure,
+  processing and extractions, ready to explore, in a tab of their own. It is a frozen copy,
+  valid 90 days; neither side's work is touched.
 - **AI-ready**: an AI agent can drive every analysis step through MCP, on the same code path
   as the user interface.
 
@@ -38,6 +41,7 @@ experimental metadata (JSON-LD / RO-Crate).
 | Step | Capability | Where |
 |------|-----------|-------|
 | **Ingest** | CSV / TSV with automatic delimiter, header and units-line detection; Excel (`.xlsx`, `.xls`). Works with heterogeneous instrument exports (potentiostat, tribometer, UV-vis, XRD…) without per-instrument code. | `web/backend/core/data_loader.py` |
+| **Share** | **Share** creates a link to a frozen snapshot of the session (data, figure, processing, extractions), valid 90 days. Opening it copies the snapshot into a session of the recipient's tab, so their usual session is not replaced. | `web/backend/api/share.py`, `web/frontend/src/components/ShareButton.tsx` |
 | **Watch** | Follows a folder of the shared drive: new files are loaded and checked, growing files are reloaded in place (incomplete last line ignored), and extraction recipes are replayed on every change. | `web/backend/api/watch.py`, `web/frontend/src/components/FolderWatch.tsx` |
 | **Process** | Smoothing, outlier removal, denoising (Savitzky-Golay, median, wavelet, FFT low-pass), baseline correction (SNIP, AsLS, arPLS, masked polynomial, auto), normalisation. Applied on the read path, non-destructive. | `web/backend/core/processing.py`, `denoise_methods.py`, `baseline_correction.py` |
 | **Analyse** | Per-file metric extraction (max, min, slope, value at X, Y at max X, conditional values…) and **population statistics** (n, mean, sample SD, CV %) grouped by filename tokens. | `web/backend/core/extraction.py`, `web/frontend/src/utils/stats.ts` |
@@ -95,7 +99,8 @@ claude mcp add --transport http plotter http://<server>/plotter/mcp
 ```
 
 Exposed tools: `list_share`, `open_files`, `session`, `describe`, `plot` (returns an image and
-a numeric summary), `extract`, `stats`, `save`.
+a numeric summary), `extract`, `stats`, `save`, `share` (returns a link the scientist opens to
+review the agent's analysis in the browser).
 
 Design principles relevant to trustworthy automation:
 

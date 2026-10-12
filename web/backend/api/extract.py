@@ -46,7 +46,7 @@ def extract_single(req: ExtractRequest, state: AppState = Depends(get_session)):
         if req.file_id not in state.extracted_columns:
             state.extracted_columns[req.file_id] = {}
 
-        col_name = f"{req.operation}({req.column})"
+        col_name = req.column_name or f"{req.operation}({req.column})"
         state.extracted_columns[req.file_id][col_name] = {
             'value': rounded,
             'precision': req.precision,

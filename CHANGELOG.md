@@ -4,6 +4,23 @@ All notable changes to Plotter. Versions follow [Semantic Versioning](https://se
 the version number lives in `web/backend/main.py` (`FastAPI(version=...)`) and
 `web/frontend/package.json`. Each version deployed to production is a git tag `vX.Y.Z`.
 
+## [Unreleased]
+
+### Added
+- **Share links**: the **Share** button freezes the session (data, figure, processing,
+  extractions) into a snapshot and returns a link, valid 90 days. Opening it copies the snapshot
+  into a session of the recipient's tab: their usual session in other tabs is untouched, and a
+  reload keeps the copy (`api/share.py`, `ShareButton.tsx`, `utils/session.ts`). MCP tool
+  `share`. Settings `SHARES_DIR`, `SHARE_RETENTION_DAYS`, `PUBLIC_URL`.
+- Experimental metadata, step 3: vocabulary (`vocab/`), validator (`tools/validate_meta.py`),
+  metadata files for the demo dataset (see `docs/METADATA.md`).
+
+### Fixed
+- Extracted values are stored under the name the user sees (custom name, X-interval suffix)
+  instead of `<operation>(<column>)`. Before, Save/Load, page reloads (and now share links)
+  showed the technical name, recipes no longer matched their column, and two extractions that
+  differed only by their X interval overwrote each other on the server.
+
 ## [0.3.0] — 2026-10-06
 
 First tagged release. It covers everything since the move from the desktop application to the

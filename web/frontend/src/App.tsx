@@ -9,9 +9,12 @@ import { HelpModal } from './components/HelpModal';
 import { TutorialModal } from './components/TutorialModal';
 import { MetricsView } from './components/MetricsView';
 import { FolderWatch } from './components/FolderWatch';
+import { ShareButton } from './components/ShareButton';
 import { useAppStore } from './store/appStore';
-import { exportPool, loadPool, uploadFiles, getSessionState } from './api/client';
+import { exportPool, loadPool, uploadFiles, getSessionState, openShare } from './api/client';
+import { shareTokenFrom } from './utils/session';
 import { pickAndSave, writeBlob, openDataFiles } from './utils/saveFile';
+import { poolPayload } from './utils/pool';
 import { displayTokens } from './utils/coloring';
 import './App.css';
 
@@ -75,7 +78,22 @@ function App() {
 
   // On startup, rehydrate this browser's server-side session so a refresh (or a
   // server restart) restores the user's files/styles/columns from <sid>.db.
+  // A share link (?share=<token>) instead copies the snapshot into THIS tab's own session
+  // (utils/session.ts), then drops the parameter: a reload keeps the copy, and the user's
+  // usual session in the other tabs is never touched.
   useEffect(() => {
+    const token = shareTokenFrom(window.location.search);
+    if (token) {
+      openShare(token)
+        .then(data => {
+          useAppStore.getState().restorePool(data);
+          setPoolStatus(`Shared copy (${data.shared_on}) — your own session is unchanged in your other tabs`);
+          setTimeout(() => setPoolStatus(''), 15000);
+        })
+        .catch(err => useAppStore.getState().setError(`Share link: ${err instanceof Error ? err.message : 'cannot open'}`))
+        .finally(() => window.history.replaceState(null, '', window.location.pathname + window.location.hash));
+      return;
+    }
     getSessionState()
       .then(data => {
         if (data.files && data.files.length > 0) {
@@ -86,30 +104,7 @@ function App() {
   }, []);
 
   // Build the .db bytes from the current session (backend serializes to SQLite).
-  const getPoolBlob = () => {
-    const {
-      files, fileStyles, extractedColumns, plotStyle, drawings, processing,
-      xColumn, yColumns, y2Columns,
-      statsVisible, statsCols, statsHiddenExtracted, extractedDecimals, hiddenLegend,
-      extractRecipes,
-    } = useAppStore.getState();
-    return exportPool({
-      files, styles: fileStyles, extracted: extractedColumns,
-      // Drawings AND the stats box ride inside plot_style (backend keeps it as
-      // an opaque dict) — no backend change needed to persist either.
-      plot_style: {
-        ...plotStyle,
-        drawings,
-        stats: { visible: statsVisible, cols: statsCols, hiddenExtracted: statsHiddenExtracted, decimals: extractedDecimals },
-        hiddenLegend,
-        // Les recettes d'extraction : sans elles, un pool rechargé garde ses
-        // colonnes mais ne sait plus les rejouer sur de nouveaux fichiers.
-        recipes: extractRecipes,
-      } as typeof plotStyle,
-      processing,
-      x_column: xColumn, y_columns: yColumns, y2_columns: y2Columns,
-    });
-  };
+  const getPoolBlob = () => exportPool(poolPayload());
 
   // Save As: native "Save As" dialog (Chrome/Edge) to pick folder + name.
   const handleSavePoolAs = async () => {
@@ -253,6 +248,7 @@ function App() {
           </button>
           <button className="pool-button" onClick={handleSavePool} title="Enregistrer (au dernier emplacement choisi)">Save</button>
           <button className="pool-button" onClick={handleSavePoolAs} title="Enregistrer sous… (choisir le dossier et le nom)">Save As</button>
+          <ShareButton />
           <button
             className={`pool-button ${dragOver ? 'drag-over' : ''}`}
             onClick={handleLoadClick}

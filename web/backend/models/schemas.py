@@ -51,6 +51,11 @@ class ExtractRequest(BaseModel):
     operator: Optional[str] = None
     fallback_type: str = "none"
     fallback_value: Optional[float] = None
+    # Name of the extracted column as the user sees it (custom name, X-interval suffix).
+    # Without it the value is stored as "<operation>(<column>)" (MCP, old clients): two
+    # extractions differing only by their X interval would overwrite each other, and Save,
+    # Share and page reloads would show that name instead of the user's.
+    column_name: Optional[str] = None
 
 
 class ExtractRemoveRequest(BaseModel):

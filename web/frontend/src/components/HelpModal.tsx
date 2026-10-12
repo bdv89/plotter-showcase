@@ -100,7 +100,17 @@ export function HelpModal({ open, onClose }: Props) {
             <p className="mcp-hint">
               Le serveur ne voit pas votre disque : déposez vos fichiers dans le dossier
               partagé, la LLM y écrit en retour un pool <code>.db</code> que vous
-              rouvrez avec <strong>Load</strong>.
+              rouvrez avec <strong>Load</strong>, ou un lien de partage (outil <code>share</code>).
+            </p>
+          </div>
+
+          <div className="shortcut-section">
+            <div className="shortcut-title">Partager</div>
+            <p className="mcp-hint">
+              <strong>Share</strong> crée un lien vers une copie figée de votre session (données,
+              figure, traitements, extractions), valable 90 jours. Le destinataire l'ouvre dans un
+              onglet à part et explore sa copie : sa propre session n'est pas touchée, la vôtre non
+              plus.
             </p>
           </div>
         </div>

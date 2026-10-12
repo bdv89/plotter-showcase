@@ -8,6 +8,8 @@ from api.extract import router as extract_router
 from api.metrics import router as metrics_router
 from api.plot import router as plot_router
 from api.pool import router as pool_router
+from api.share import cleanup_shares
+from api.share import router as share_router
 from api.upload import router as upload_router
 from api.watch import router as watch_router
 from config import FRONTEND_DIST, METRICS_DB, SESSIONS_DIR, SHARE_PATH, UPLOAD_DIR
@@ -40,6 +42,7 @@ async def lifespan(_app: FastAPI):
     metrics.init_metrics(METRICS_DB)  # connection-tracking DB
     print(f"🟡 Metrics DB: {METRICS_DB}")
     cleanup_expired()  # purge abandoned sessions from disk on boot
+    cleanup_shares()   # and expired share links
     async with mcp.session_manager.run():
         print("🟢 MCP endpoint ready on /mcp")
         yield
@@ -62,6 +65,7 @@ app.include_router(extract_router, prefix="/api", tags=["extract"])
 app.include_router(pool_router, prefix="/api", tags=["pool"])
 app.include_router(metrics_router, prefix="/api", tags=["metrics"])
 app.include_router(watch_router, prefix="/api", tags=["watch"])
+app.include_router(share_router, prefix="/api", tags=["share"])
 
 # Endpoints exclus du suivi de connexion (polling / auto-refresh → pas de bruit).
 _METRICS_SKIP = ("/api/health", "/api/metrics", "/api/watch/poll")

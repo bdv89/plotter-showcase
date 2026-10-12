@@ -2,20 +2,15 @@ import type {
   FileInfo, FileStyle, PlotTrace, ProcessingSettings, StyleSettings,
   MetricsSummary, MetricsDailyRow, MetricsEndpointRow,
 } from '../types';
+import { resolveSessionId } from '../utils/session';
 
 // Same-origin by default (frontend served by the backend). Override with
 // VITE_API_URL when running the Vite dev server on a separate port.
 const API_BASE = import.meta.env.VITE_API_URL || '/api';
 
-// Stable per-browser session id → isolates this user's state on the central server.
-const SESSION_ID: string = (() => {
-  let id = localStorage.getItem('plotter-session-id');
-  if (!id) {
-    id = (crypto.randomUUID?.() ?? `s-${Date.now()}-${Math.random().toString(36).slice(2)}`);
-    localStorage.setItem('plotter-session-id', id);
-  }
-  return id;
-})();
+// Session id: one per browser, or one per tab for a tab opened from a share link
+// (utils/session.ts). Resolved once, before the first request.
+const SESSION_ID: string = resolveSessionId(localStorage, sessionStorage, globalThis.location?.search ?? '');
 
 function sidHeaders(): Record<string, string> {
   return { 'X-Session-Id': SESSION_ID };
@@ -97,6 +92,7 @@ export async function extractData(request: {
   condition_column?: string;
   operator?: string;
   processing?: ProcessingSettings;
+  column_name?: string;  // name shown to the user: the backend stores the value under it
 }): Promise<{ results: Record<string, number | null> }> {
   const backendOp = OPERATION_MAP[request.operation] || request.operation;
   const results: Record<string, number | null> = {};
@@ -119,6 +115,7 @@ export async function extractData(request: {
           condition_column: request.condition_column,
           operator: request.operator,
           processing: request.processing,
+          column_name: request.column_name,
         }),
       });
       if (res.ok) {
@@ -212,17 +209,39 @@ export async function loadPool(file: File): Promise<{
   return res.json();
 }
 
-// Fetch this session's full server-side state (for rehydration on startup).
-export async function getSessionState(): Promise<{
+// A whole session as the backend returns it (/session, /pool/load, /share/<token>).
+export interface SessionPayload {
   files: FileInfo[];
   styles: Record<string, FileStyle>;
   extracted: Record<string, Record<string, { value: number; precision: number }>>;
   plot_style: StyleSettings;
   processing: ProcessingSettings;
   plot_settings?: { x_column: string; y_columns: string[]; y2_columns: string[] };
-}> {
+}
+
+// Fetch this session's full server-side state (for rehydration on startup).
+export async function getSessionState(): Promise<SessionPayload> {
   const res = await fetch(`${API_BASE}/session`, { headers: sidHeaders() });
   if (!res.ok) throw new Error(await res.text());
+  return res.json();
+}
+
+// Share links (api/share.py): freeze this session into a snapshot, or copy one into it.
+export async function createShare(data: Parameters<typeof exportPool>[0]): Promise<{
+  token: string; expires: string | null; files: number;
+}> {
+  const res = await fetch(`${API_BASE}/share`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...sidHeaders() },
+    body: JSON.stringify(data),
+  });
+  if (!res.ok) throw new Error((await res.json().catch(() => null))?.detail || `HTTP ${res.status}`);
+  return res.json();
+}
+
+export async function openShare(token: string): Promise<SessionPayload & { shared_on: string }> {
+  const res = await fetch(`${API_BASE}/share/${encodeURIComponent(token)}`, { headers: sidHeaders() });
+  if (!res.ok) throw new Error((await res.json().catch(() => null))?.detail || `HTTP ${res.status}`);
   return res.json();
 }
 

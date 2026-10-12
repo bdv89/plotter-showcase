@@ -13,3 +13,7 @@ class MemStorage {
 if (!(globalThis as any).localStorage) {
   (globalThis as any).localStorage = new MemStorage();
 }
+// api/client.ts also reads sessionStorage at module-init (per-tab session of share links).
+if (!(globalThis as any).sessionStorage) {
+  (globalThis as any).sessionStorage = new MemStorage();
+}

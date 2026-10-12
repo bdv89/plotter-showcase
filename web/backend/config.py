@@ -23,8 +23,16 @@ HEAVY_CONCURRENCY = int(os.environ.get("HEAVY_CONCURRENCY", str(min(4, max(1, (o
 # Purge abandoned sessions from DISK (.db + upload dir) after this many idle days.
 SESSION_RETENTION_DAYS = int(os.environ.get("SESSION_RETENTION_DAYS", "30"))
 
+# Share links (api/share.py): frozen session snapshots, one <token>.db each, deleted after
+# SHARE_RETENTION_DAYS. PUBLIC_URL (optional, e.g. http://server/plotter/) lets the MCP
+# server hand out absolute links; the browser builds its own from the page address.
+SHARES_DIR = os.environ.get("SHARES_DIR", os.path.join(UPLOAD_DIR, "shares"))
+SHARE_RETENTION_DAYS = int(os.environ.get("SHARE_RETENTION_DAYS", "90"))
+PUBLIC_URL = os.environ.get("PUBLIC_URL", "")
+
 # Directory of the built frontend (served as static at "/")
 FRONTEND_DIST = os.environ.get("FRONTEND_DIST", os.path.join(os.path.dirname(__file__), "..", "frontend", "dist"))
 
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 os.makedirs(SESSIONS_DIR, exist_ok=True)
+os.makedirs(SHARES_DIR, exist_ok=True)
