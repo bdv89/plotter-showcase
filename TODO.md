@@ -16,6 +16,32 @@
    tests (`Essai_70…`) and are public through the showcase: redo them with the synthetic
    dataset and adapt the tutorial text, if real data must not be shown.
 
+## Experimental metadata (resume here)
+
+Design: [docs/METADATA.md](docs/METADATA.md) (schema v0, four confidentiality levels, RO-Crate
+exchange format, EMMO plan). Vocabulary rules: [vocab/README.md](vocab/README.md).
+
+- [x] **Step 3 — vocabulary and validator**: `vocab/` (JSON Schema, JSON-LD context, quantities,
+  units), `web/backend/core/metadata.py`, `tools/validate_meta.py`, one `_meta.json` per demo file
+  in `examples/demo-data/`, `tests/test_metadata.py`, `.gitattributes` keeping checksummed data
+  byte-exact.
+- [ ] **Step 1 — process experts**: define the electroless Ni-P and electroplating blocks
+  (`docs/METADATA.md` §3.2 lists candidate fields) and the sample ID convention
+  (proposal: `<project code>-<number>`).
+- [ ] **Step 2 — PEOscillo** (other repository, dedicated session): write `schema: 3`
+  (`fiche.projet`, `fiche.procede`, `fiche.instrument`, `confidentialite`, `donnees` built from
+  `acquisition.voies`); add `.gitattributes` `-text` if series are ever stored in git.
+- [ ] **Step 4 — Plotter reads metadata**: on Load and Watch, find the `_meta.json`
+  (`metadata.find_for`), show it in the Data tab with missing mandatory fields
+  (`metadata.issues`), store it in the `.db`, and allow **Group by a metadata field**
+  (e.g. `fiche.bain.pH`) instead of file-name tokens. Warn or block when sharing a
+  `confidential` dataset.
+- [ ] **Step 5 — RO-Crate export** of a session, with the confidentiality rules
+  (`metadata.most_restrictive`).
+- [ ] **Step 6 — EMMO / CHAMEO terms** in `vocab/quantities.json` (`emmo` field) and a
+  surface-treatment domain ontology if none exists: needs an ontology partner.
+- [ ] **To decide**: licence of the demo data (declared CC-BY-4.0).
+
 ## Known issues
 
 - **Axis tick labels after rapid style edits**: when several figure settings change in quick
