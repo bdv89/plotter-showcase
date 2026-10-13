@@ -131,6 +131,7 @@ const STEPS: Step[] = [
           <li><strong>Save</strong> réécrit ensuite au même emplacement.</li>
           <li>Rechargez le <code>.db</code> avec <strong>Load</strong> : la figure revient à l'identique, chez vous ou chez un collègue.</li>
           <li>Votre session est aussi conservée sur le serveur : fermer l'onglet ne perd rien.</li>
+          <li><strong>Share</strong> crée un lien (valable 90 jours) : votre collègue l'ouvre et retrouve les mêmes données et la même figure, prêtes à explorer, sans toucher à sa propre session.</li>
         </ul>
       </>
     ),

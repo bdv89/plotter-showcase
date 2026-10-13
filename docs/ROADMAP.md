@@ -29,6 +29,9 @@ EMMO. Design: [METADATA.md](METADATA.md). Status: [SHOWCASE.md § ONGOING](SHOWC
 ## Trust & safety
 
 - **Authentication and authorisation** on the MCP endpoint (currently LAN-only, unauthenticated).
+- **Share links under control**: today anyone on the LAN who has a link sees its data. Next: a
+  warning or a block when the dataset is marked `confidential` (see [METADATA.md](METADATA.md)),
+  then access restricted to authenticated users.
 - **Audit log** of every agent action, linked to the resulting pool.
 - **Human approval step** before any agent-proposed experiment reaches an instrument.
 
