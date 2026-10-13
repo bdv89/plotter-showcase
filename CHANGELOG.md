@@ -4,7 +4,7 @@ All notable changes to Plotter. Versions follow [Semantic Versioning](https://se
 the version number lives in `web/backend/main.py` (`FastAPI(version=...)`) and
 `web/frontend/package.json`. Each version deployed to production is a git tag `vX.Y.Z`.
 
-## [Unreleased]
+## [0.4.0] — 2026-10-13
 
 ### Added
 - **Share links**: the **Share** button freezes the session (data, figure, processing,

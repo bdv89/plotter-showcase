@@ -1,6 +1,6 @@
 # TODO
 
-## Next (by priority, after v0.3.0)
+## Next (by priority, after v0.4.0)
 
 1. **Fix the known issues below**, starting with the axis tick labels after rapid style edits:
    it is the most visible to users and can affect an exported figure.
@@ -58,7 +58,7 @@ exchange format, EMMO plan). Vocabulary rules: [vocab/README.md](vocab/README.md
 ## Done
 - [x] **Share links** (after v0.3.0) — snapshot + link, per-tab session for the recipient,
   90-day retention, MCP `share` tool; fixed the loss of custom extraction names on the way
-  (see CHANGELOG, Unreleased). To release: deploy beta, validate, then v0.4.0.
+  (see CHANGELOG). Released in v0.4.0 (2026-10-13).
 - [x] **Statistics table OFF by default** (Plot tab) — `DEFAULT_STATS.visible = false` in
   `appStore.ts`: it is a figure ornament and must not appear on the plot as soon as a value is
   extracted. The On/Off chip in `StatsBar` turns it on; a pool keeps its own setting.
