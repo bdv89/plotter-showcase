@@ -8,12 +8,13 @@ from api.extract import router as extract_router
 from api.metrics import router as metrics_router
 from api.plot import router as plot_router
 from api.pool import router as pool_router
+from api.referents import router as referents_router
 from api.share import cleanup_shares
 from api.share import router as share_router
 from api.upload import router as upload_router
 from api.watch import router as watch_router
 from config import FRONTEND_DIST, METRICS_DB, SESSIONS_DIR, SHARE_PATH, UPLOAD_DIR
-from core import metrics
+from core import metrics, referents
 from fastapi import Depends, FastAPI, Request
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
@@ -41,6 +42,7 @@ async def lifespan(_app: FastAPI):
     print(f"🟡 Share path: {SHARE_PATH or '(not set)'}")
     metrics.init_metrics(METRICS_DB)  # connection-tracking DB
     print(f"🟡 Metrics DB: {METRICS_DB}")
+    referents.init_referents(METRICS_DB)  # same sqlite file, dedicated table
     cleanup_expired()  # purge abandoned sessions from disk on boot
     cleanup_shares()   # and expired share links
     async with mcp.session_manager.run():
@@ -48,7 +50,7 @@ async def lifespan(_app: FastAPI):
         yield
 
 
-app = FastAPI(title="CSV Plotter API", version="0.4.0", lifespan=lifespan)
+app = FastAPI(title="CSV Plotter API", version="0.5.0", lifespan=lifespan)
 
 # CORS still allowed for dev (frontend on a different port). In production the
 # built frontend is served same-origin (below), so CORS is a no-op there.
@@ -66,9 +68,10 @@ app.include_router(pool_router, prefix="/api", tags=["pool"])
 app.include_router(metrics_router, prefix="/api", tags=["metrics"])
 app.include_router(watch_router, prefix="/api", tags=["watch"])
 app.include_router(share_router, prefix="/api", tags=["share"])
+app.include_router(referents_router, prefix="/api", tags=["referents"])
 
 # Endpoints exclus du suivi de connexion (polling / auto-refresh → pas de bruit).
-_METRICS_SKIP = ("/api/health", "/api/metrics", "/api/watch/poll")
+_METRICS_SKIP = ("/api/health", "/api/metrics", "/api/watch/poll", "/api/referents")
 
 
 @app.middleware("http")

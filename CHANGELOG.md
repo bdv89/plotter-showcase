@@ -6,8 +6,23 @@ the version number lives in `web/backend/main.py` (`FastAPI(version=...)`) and
 
 ## [Unreleased]
 
+## [0.5.0] — 2026-11-30
+
+### Added
+- **Referents** (`GET`/`POST /api/referents`): self-declaration of who to contact for help on
+  Plotter, modelled on `core/metrics.py` (same `METRICS_DB` SQLite, dedicated table). Consumed
+  by panda_hub's Plotter info panel, not by the Plotter frontend itself.
+
 ### Changed
 - In-app tutorial (last step) mentions **Share**.
+
+### Fixed
+- The MCP connection command (Help panel, README, DEPLOY.md) was missing the trailing slash
+  FastMCP requires (`streamable_http_path="/"`, PITFALLS #8): without it, `POST /plotter/mcp`
+  landed on the frontend's static-file mount instead of the MCP server and failed with 405,
+  so copy-pasting the documented command never actually connected. Found while verifying the
+  MCP server end-to-end (official `mcp` SDK client, local reproduction of the nginx + FastAPI
+  mount order) on 2026-11-16.
 
 ## [0.4.0] — 2026-10-13
 

@@ -134,13 +134,18 @@ Empreinte mesurée sur données réelles (~0,27 Mo/fichier) : pic RAM ≈ `MAX_S
 
 ## MCP : piloter l'app depuis une LLM
 
-Le backend monte un serveur MCP sur `/mcp`, proxifié en `/plotter/mcp` (bloc dans
+Le backend monte un serveur MCP sur `/mcp`, proxifié en `/plotter/mcp/` (bloc dans
 `services-plotter.conf`). Les utilisateurs le branchent **sans rien installer** — la commande
 est affichée dans le panneau d'aide (`?`) de l'app :
 
 ```
-claude mcp add --transport http plotter http://<serveur>/plotter/mcp
+claude mcp add --transport http plotter http://<serveur>/plotter/mcp/
 ```
+
+⚠️ **Le `/` final est obligatoire** (FastMCP monte sa route sur `/`, cf. PITFALLS #8) : sans
+lui, la requête POST tombe sur le mount `/` du frontend (StaticFiles) au lieu du serveur MCP →
+**405 Method Not Allowed**, connexion impossible. Vérifié en reproduisant le middleware nginx +
+FastAPI en local le 2026-11-16.
 
 **Deux prérequis côté serveur :**
 
@@ -148,8 +153,8 @@ claude mcp add --transport http plotter http://<serveur>/plotter/mcp
    ne voit pas le disque des utilisateurs. Sans partage, les tools répondent proprement mais
    aucune donnée ne peut entrer. Le compte du service NSSM doit y avoir accès en **lecture et
    écriture** (la LLM y réécrit les pools `.db`).
-2. **`mcp` et `matplotlib` dans le venv du service.** Les `promote-*.ps1` s'en chargent
-   désormais (étape `[2/4]`, `pip install -r requirements.txt` avant le restart). Pour une
+2. **`mcp` et `matplotlib` dans le venv du service.** `deploy.ps1` s'en charge désormais
+   (`pip install -r requirements.txt` avant le restart, cf. §1 en tête de ce fichier). Pour une
    install manuelle : `.\venv_win\Scripts\python.exe -m pip install -r requirements.txt`.
    ⚠️ Sans ces paquets, `main.py` ne s'importe plus et **le backend ne démarre pas du tout**.
 3. **Le bloc nginx `location /plotter/mcp`** : `proxy_buffering off` + `proxy_http_version 1.1`

@@ -68,5 +68,6 @@ exchange format, EMMO plan). Vocabulary rules: [vocab/README.md](vocab/README.md
   form a single multicoloured population). Frontend only, deployed to production on 2026-08-19.
 - [x] **Metrics tab** — connection tracking (IPs + hits per endpoint + daily activity), modelled
   on picture_to_CAS. Backend: middleware + `core/metrics.py` + `api/metrics.py` (SQLite
-  `METRICS_DB`). Frontend: `MetricsView.tsx`. ⚠️ Requires a `Restart-Service CSVPlotter` (admin)
-  to load the backend in production.
+  `METRICS_DB`). Frontend: `MetricsView.tsx`. This one-time deploy (2026-08) needed a
+  `Restart-Service CSVPlotter` (admin) to load the new backend code — already done, not a
+  standing task. A live `/api/metrics/summary` 502 today is a separate, current outage.
