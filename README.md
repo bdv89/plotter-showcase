@@ -16,6 +16,9 @@ reproducible loop — and, ultimately, planned and steered by AI with a human in
 
 ![Internal stress of Ni-P deposits, one colour per bath pH (synthetic demo data)](docs/screenshots/02-plot.png)
 
+**→ [An AI agent at work](docs/AGENT_DEMO.md)**: a recorded session on synthetic data, from the chemical
+inventory to a figure that can be traced back to its files.
+
 **→ [Plotter in pictures](docs/SHOWCASE.md)**: a guided tour with screenshots, why one central
 tool keeps figures and statistics uniform across a lab, and the ongoing work on standard
 experimental metadata (JSON-LD / RO-Crate).
@@ -149,7 +152,7 @@ web/frontend/   React/Vite: src/components, src/store (Zustand), src/api
 web/deploy/     deploy.ps1 (beta from the working copy, prod from a git tag), NSSM service, nginx sub-path
 tests/          Backend tests (pytest)
 docs/           Technical notes, showcase (SHOWCASE.md, screenshots/); docs/legacy/ = archived desktop app
-examples/       Synthetic demo dataset and its generator
+examples/       Synthetic demo datasets and their generators
 tools/          Licence inventory, benchmark, metadata validator, public showcase publication (with leak check)
 vocab/          Shared vocabulary for experiment metadata: JSON Schema, JSON-LD context, quantities, units
 ```
@@ -172,6 +175,7 @@ cd web\frontend; npm run lint          # ESLint
 - **[web/deploy/DEPLOY.md](web/deploy/DEPLOY.md)** — environments (beta / prod), release cycle, nginx, Windows services (FR)
 - **[CHANGELOG.md](CHANGELOG.md)** — release notes
 - **[docs/SHOWCASE.md](docs/SHOWCASE.md)** — guided tour with screenshots
+- **[docs/AGENT_DEMO.md](docs/AGENT_DEMO.md)** — recorded session of an AI agent, with its limits
 - **[docs/PROVENANCE.md](docs/PROVENANCE.md)** — tracing a figure back to its data: checksums, processing, agent journal
 - **[docs/METADATA.md](docs/METADATA.md)** — experimental metadata schema (draft), confidentiality, RO-Crate exchange format
 - **[docs/](docs/)** — denoising, baseline correction, performance notes

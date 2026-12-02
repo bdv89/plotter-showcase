@@ -247,3 +247,26 @@ def test_browser_upload_gets_a_checksum_and_the_recipe_stays_out_of_the_page(htt
     cell = http.get("/api/session", headers=headers).json()["extracted"][info["file_id"]]["Max(Stress (MPa))"]
     assert set(cell) == {"value", "precision", "operation"}
     assert state.action_log == []  # only MCP calls are journalled
+
+
+def test_browser_sees_the_provenance_of_a_shared_agent_session(http, share):
+    agent = Agent(http)
+    agent.call("open_files", names=[CSV])
+    agent.call("plot", x_column="Time (min)", y_columns=["Stress (MPa)"])
+    token = agent.call("share")["link"].split("share=")[1]
+    headers = {"X-Session-Id": "reader-provenance"}
+    http.get(f"/api/share/{token}", headers=headers)
+    seen = http.get("/api/provenance", headers=headers).json()
+    assert seen["files"][0]["sha256"] == hashlib.sha256((DEMO / CSV).read_bytes()).hexdigest()
+    assert seen["files"][0]["experiment"]["integrity"] == "match"
+    assert [(a["tool"], a["client_name"]) for a in seen["actions"]] == [("open_files", "test-agent"), ("plot", "test-agent")]
+    empty = http.get("/api/provenance", headers={"X-Session-Id": "nobody"}).json()
+    assert empty["files"] == [] and empty["actions"] == []
+
+
+def test_integral_works_with_the_pinned_numpy(http, share):
+    """np.trapz was removed from NumPy: every Integral failed with "Extraction returned no result"."""
+    (share / "line.csv").write_bytes(b"t,y\n0,1\n1,1\n2,1\n")
+    agent = Agent(http)
+    agent.call("open_files", names=["line.csv"])
+    assert agent.call("extract", operation="integral", column="y", x_column="t")["values"] == {"line.csv": 2}

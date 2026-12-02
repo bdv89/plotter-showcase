@@ -1,3 +1,4 @@
 # Raw data and their metadata are checksummed (SHA-256 in <experiment_id>_meta.json):
 # git must never rewrite their line endings, or the checksums break on checkout.
 examples/demo-data/** -text
+examples/peo-agent-demo/data/** -text

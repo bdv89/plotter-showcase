@@ -8,6 +8,7 @@ from api.extract import router as extract_router
 from api.metrics import router as metrics_router
 from api.plot import router as plot_router
 from api.pool import router as pool_router
+from api.provenance import router as provenance_router
 from api.referents import router as referents_router
 from api.share import cleanup_shares
 from api.share import router as share_router
@@ -70,6 +71,7 @@ app.include_router(metrics_router, prefix="/api", tags=["metrics"])
 app.include_router(watch_router, prefix="/api", tags=["watch"])
 app.include_router(share_router, prefix="/api", tags=["share"])
 app.include_router(referents_router, prefix="/api", tags=["referents"])
+app.include_router(provenance_router, prefix="/api", tags=["provenance"])
 
 # Endpoints exclus du suivi de connexion (polling / auto-refresh → pas de bruit).
 _METRICS_SKIP = ("/api/health", "/api/metrics", "/api/watch/poll", "/api/referents")

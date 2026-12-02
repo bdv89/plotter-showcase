@@ -1,0 +1,104 @@
+{
+  "schema": 3,
+  "experiment_id": "PEODEMO_2026-01-12_03",
+  "uuid": "52879a3842915e2ba778befeefa29fb6",
+  "dates": {
+    "debut": "2026-01-12T14:00:00+01:00",
+    "fin": "2026-01-12T14:20:00+01:00"
+  },
+  "fiche": {
+    "operateur": "Demo operator",
+    "objectif": "Effect of bath ageing on the plateau voltage (synthetic demo)",
+    "projet": "DEMO",
+    "procede": "PEO",
+    "echantillon": {
+      "id": "DEMO-PEO-03",
+      "materiau": "Aluminium alloy",
+      "surface_cm2": 50,
+      "preparation": "Degreasing, rinsing"
+    },
+    "instrument": {
+      "modele": "Synthetic generator",
+      "numero_serie": null,
+      "logiciel": "examples/peo-agent-demo/make_demo.py",
+      "version": "1"
+    },
+    "bain": {
+      "composition": "Sodium silicate / trisodium phosphate / potassium hydroxide",
+      "concentration": "10 / 8 / 2 g/L",
+      "temperature_C": 20,
+      "pH": 12.5,
+      "reference": "DEMO-BATH-PEO",
+      "age_Ah_L": 0.8
+    },
+    "consigne": {
+      "mode": "courant",
+      "valeur": 8.0,
+      "unite": "A",
+      "frequence_Hz": 150.0,
+      "rapport_cyclique": 0.31,
+      "polarite": "unipolaire",
+      "duree_prevue": "20 min"
+    },
+    "tags": [
+      "synthetic",
+      "demo"
+    ],
+    "notes": "Synthetic data generated for documentation; not measured."
+  },
+  "confidentialite": {
+    "niveau": "public",
+    "client": null,
+    "fin_embargo": null,
+    "licence": "CC-BY-4.0"
+  },
+  "donnees": {
+    "PEODEMO_2026-01-12_03_plateaux.csv": {
+      "format": "text/csv",
+      "separateur": ",",
+      "decimale": ".",
+      "colonnes": {
+        "t_s": {
+          "grandeur": "temps",
+          "unite": "s"
+        },
+        "U_med_pos": {
+          "grandeur": "tension",
+          "unite": "V"
+        },
+        "I_med_pos": {
+          "grandeur": "courant",
+          "unite": "A"
+        },
+        "freq_Hz": {
+          "grandeur": "frequence",
+          "unite": "Hz"
+        },
+        "duty": {
+          "grandeur": "fraction",
+          "unite": "1"
+        },
+        "P_mean_W": {
+          "grandeur": "puissance",
+          "unite": "W"
+        }
+      }
+    }
+  },
+  "empreintes": {
+    "PEODEMO_2026-01-12_03_plateaux.csv": "ce9e5f4cc79302551acc0cf46690af1fdcb760e853da2bff64aec6db17b104aa"
+  },
+  "analyses": [
+    {
+      "date": "2026-01-12T14:20:00+01:00",
+      "utilisateur": "demo",
+      "origine": "generator",
+      "algo_version": "synthetic-1",
+      "parametres": {
+        "I_LIMIT_A": 8.0,
+        "RAMP_S": 120.0
+      }
+    }
+  ],
+  "historique": []
+}

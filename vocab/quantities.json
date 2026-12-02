@@ -9,6 +9,7 @@
   "tension":                { "en": "voltage",                      "fr": "tension",                     "units": ["V", "mV"],           "emmo": null },
   "potentiel_electrode":    { "en": "electrode potential",          "fr": "potentiel d'électrode",       "units": ["V", "mV"],           "emmo": null },
   "courant":                { "en": "electric current",             "fr": "courant",                     "units": ["A", "mA"],           "emmo": null },
+  "puissance":              { "en": "electric power",               "fr": "puissance électrique",        "units": ["W"],                 "emmo": null },
   "temperature":            { "en": "temperature",                  "fr": "température",                 "units": ["Cel", "K"],          "emmo": null },
   "frequence":              { "en": "frequency",                    "fr": "fréquence",                   "units": ["Hz"],                "emmo": null },
   "pH":                     { "en": "pH",                           "fr": "pH",                          "units": ["1"],                 "emmo": null },

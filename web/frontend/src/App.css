@@ -1151,6 +1151,34 @@ input[type="checkbox"] {
   box-shadow: var(--shadow-modal);
 }
 
+/* ======= Provenance ======= */
+.modal.modal-provenance {
+  width: min(1100px, 94vw);
+  max-height: 88vh;
+}
+
+.provenance-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.provenance-table th,
+.provenance-table td {
+  text-align: left;
+  vertical-align: top;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.provenance-params code {
+  overflow-wrap: anywhere;
+}
+
+.provenance-bad {
+  color: var(--error);
+}
+
 /* ======= Tutoriel (bouton Tuto) ======= */
 .modal.modal-tutorial {
   width: min(900px, 94vw);

@@ -125,7 +125,7 @@ OPERATIONS = {
     'Mean': ('basic', lambda series: series.mean()),
     'Median': ('basic', lambda series: series.median()),
     'Std Dev': ('basic', lambda series: series.std()),
-    'Integral': ('needs_x', lambda series, x_series: np.trapz(series.values, x_series.values)),
+    'Integral': ('needs_x', lambda series, x_series: np.trapezoid(series.values, x_series.values)),
     'Slope': ('needs_x', compute_linear_slope),
     'Y at max(X)': ('needs_x', y_at_max_x),
     'Value at X': ('needs_x_value', interpolate_at_x),

@@ -245,6 +245,27 @@ export async function openShare(token: string): Promise<SessionPayload & { share
   return res.json();
 }
 
+// Where the files come from and what an AI agent did (docs/PROVENANCE.md). Read-only.
+export interface Provenance {
+  session_started: string;
+  files: {
+    filename: string;
+    sha256?: string;
+    loaded_at?: string;
+    experiment?: { experiment_id?: string; sample_id?: string; integrity?: string } | null;
+  }[];
+  actions: {
+    at: string; client_name: string | null; client_version: string | null; software_version: string;
+    tool: string; params: string; ok: boolean | number;
+  }[];
+}
+
+export async function getProvenance(): Promise<Provenance> {
+  const res = await fetch(`${API_BASE}/provenance`, { headers: sidHeaders() });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json();
+}
+
 // Connection-tracking metrics (onglet Metrics).
 export async function getMetricsSummary(): Promise<MetricsSummary> {
   const res = await fetch(`${API_BASE}/metrics/summary`, { headers: sidHeaders() });

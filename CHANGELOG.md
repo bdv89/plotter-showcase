@@ -6,6 +6,19 @@ the version number lives in `web/backend/version.py` and
 
 ## [Unreleased]
 
+## [0.7.0] — 2026-12-02
+
+### Added
+- **Provenance** button: source files with their checksum, experiment and integrity, and the journal
+  of the AI agent, for the current session (`GET /api/provenance`, read-only).
+- **Recorded demo of an AI agent** ([docs/AGENT_DEMO.md](docs/AGENT_DEMO.md)), from a chemical inventory
+  to a shared analysis, on synthetic PEO runs and a fictitious stock (`examples/peo-agent-demo/`).
+- Vocabulary: electric power (`puissance`, W).
+
+### Fixed
+- The **Integral** extraction always failed ("Extraction returned no result") with the pinned NumPy,
+  which no longer has `np.trapz`.
+
 ## [0.6.0] — 2026-12-02
 
 ### Added

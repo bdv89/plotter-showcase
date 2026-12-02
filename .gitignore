@@ -17,6 +17,8 @@ _tmp_*
 *.log
 *.csv
 !examples/demo-data/*.csv
+!examples/peo-agent-demo/data/*.csv
+*.sqlite
 
 # IDE / AI tools
 .vscode/

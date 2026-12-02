@@ -2,7 +2,8 @@
 
 Every saved pool (`.db`), share link and persisted session carries what is needed to answer: which
 files, unchanged since when, processed how, by which software version, at whose request. It is
-plain SQLite: no Plotter needed to read it.
+plain SQLite: no Plotter needed to read it. In the browser, the **Provenance** button shows it for the
+current session ([example](AGENT_DEMO.md#checking-the-agents-work)).
 
 | Question | Where in the pool |
 |---|---|

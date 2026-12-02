@@ -16,6 +16,7 @@
   "mV":    { "label": "millivolt",            "qudt": "http://qudt.org/vocab/unit/MilliV" },
   "A":     { "label": "ampere",               "qudt": "http://qudt.org/vocab/unit/A" },
   "mA":    { "label": "milliampere",          "qudt": "http://qudt.org/vocab/unit/MilliA" },
+  "W":     { "label": "watt",                 "qudt": "http://qudt.org/vocab/unit/W" },
   "%":     { "label": "percent",              "qudt": "http://qudt.org/vocab/unit/PERCENT" },
   "1":     { "label": "dimensionless",        "qudt": "http://qudt.org/vocab/unit/UNITLESS" },
   "g/L":   { "label": "gram per litre",       "qudt": "http://qudt.org/vocab/unit/GM-PER-L" },

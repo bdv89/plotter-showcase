@@ -10,6 +10,7 @@ import { TutorialModal } from './components/TutorialModal';
 import { MetricsView } from './components/MetricsView';
 import { FolderWatch } from './components/FolderWatch';
 import { ShareButton } from './components/ShareButton';
+import { ProvenanceButton } from './components/ProvenanceButton';
 import { useAppStore } from './store/appStore';
 import { exportPool, loadPool, uploadFiles, getSessionState, openShare } from './api/client';
 import { shareTokenFrom } from './utils/session';
@@ -249,6 +250,7 @@ function App() {
           <button className="pool-button" onClick={handleSavePool} title="Enregistrer (au dernier emplacement choisi)">Save</button>
           <button className="pool-button" onClick={handleSavePoolAs} title="Enregistrer sous… (choisir le dossier et le nom)">Save As</button>
           <ShareButton />
+          <ProvenanceButton />
           <button
             className={`pool-button ${dragOver ? 'drag-over' : ''}`}
             onClick={handleLoadClick}

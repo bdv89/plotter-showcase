@@ -37,9 +37,9 @@ $contentPatterns = @(
 )
 $filePatterns = @(
     '(^|/)CLAUDE[^/]*\.md$', '(^|/)AGENTS\.md$', '(^|/)\.claude/',
-    '\.(db|dpool|xlsx?)$', '(^|/)_tmp_'
+    '\.(db|dpool|sqlite|xlsx?)$', '(^|/)_tmp_'
 )
-$allowedCsv = '^(examples/demo-data/[^/]+|test_denoising)\.csv$|^examples/demo-data/'
+$allowedCsv = '^(examples/demo-data/[^/]+|test_denoising)\.csv$|^examples/(demo-data|peo-agent-demo/data)/'
 
 if (-not (& git -C $repo remote | Select-String -SimpleMatch -Pattern 'showcase')) {
     & git -C $repo remote add showcase $showcaseUrl
