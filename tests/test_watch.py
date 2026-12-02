@@ -3,6 +3,8 @@
 Runs the real router on a minimal FastAPI app; SHARE_PATH points to a temp folder.
 """
 
+import hashlib
+import json
 import os
 import tempfile
 
@@ -87,3 +89,18 @@ def test_read_complete_keeps_whole_lines(tmp_path):
     p = tmp_path / "a.csv"
     p.write_bytes(b"x,y\n1,2\n3,")
     assert watch.read_complete(str(p)) == b"x,y\n1,2\n"
+
+
+def test_checksum_and_experiment_follow_a_growing_file(share, client, request):
+    path = share / "bench" / "PEO_2026-10-06_01_0001.csv"
+    path.write_bytes(b"t,U\n0,1\n")
+    meta = {"experiment_id": "PEO_2026-10-06_01", "empreintes": {path.name: hashlib.sha256(b"t,U\n0,1\n").hexdigest()}}
+    (share / "bench" / "PEO_2026-10-06_01_meta.json").write_text(json.dumps(meta))
+    file_id = poll(client)["added"][0]["file_id"]
+    entry = watch.manager.get(client.headers["X-Session-Id"]).files[file_id]
+    assert entry["provenance"]["experiment"]["integrity"] == "match"
+
+    path.write_bytes(b"t,U\n0,1\n1,2\n")
+    assert poll(client)["updated"][0]["row_count"] == 2
+    assert entry["provenance"]["sha256"] == hashlib.sha256(path.read_bytes()).hexdigest()
+    assert entry["provenance"]["experiment"]["integrity"] == "mismatch"

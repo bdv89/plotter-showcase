@@ -95,11 +95,14 @@ The backend mounts an MCP server at `/mcp` (streamable HTTP). Nothing needs to b
 the client side; e.g. with Claude Code:
 
 ```
-claude mcp add --transport http plotter http://<server>/plotter/mcp/
+claude mcp add --transport http plotter http://<server>/plotter/mcp
 ```
 
-The trailing slash is required (FastMCP mounts its route at `/`): without it the request lands
-on the frontend's static-file mount instead of the MCP server and fails with 405.
+Two server-side details matter for this to work behind a reverse proxy (see
+[DEPLOY.md](web/deploy/DEPLOY.md)): the nginx route must be added explicitly (it's a template to
+copy, not automatic), and FastMCP's DNS-rebinding protection — which only allows a
+`127.0.0.1`/`localhost` `Host` header by default — must be disabled, since the proxy forwards the
+real server hostname.
 
 Exposed tools: `list_share`, `open_files`, `session`, `describe`, `plot` (returns an image and
 a numeric summary), `extract`, `stats`, `save`, `share` (returns a link the scientist opens to
@@ -169,12 +172,13 @@ cd web\frontend; npm run lint          # ESLint
 - **[web/deploy/DEPLOY.md](web/deploy/DEPLOY.md)** — environments (beta / prod), release cycle, nginx, Windows services (FR)
 - **[CHANGELOG.md](CHANGELOG.md)** — release notes
 - **[docs/SHOWCASE.md](docs/SHOWCASE.md)** — guided tour with screenshots
+- **[docs/PROVENANCE.md](docs/PROVENANCE.md)** — tracing a figure back to its data: checksums, processing, agent journal
 - **[docs/METADATA.md](docs/METADATA.md)** — experimental metadata schema (draft), confidentiality, RO-Crate exchange format
 - **[docs/](docs/)** — denoising, baseline correction, performance notes
 
 ## Releases
 
-Semantic versioning: the version lives in `web/backend/main.py` (`FastAPI(version=...)`) and
+Semantic versioning: the version lives in `web/backend/version.py` and
 `web/frontend/package.json`, and is served at `/openapi.json`. Every production deployment is a
 git tag `vX.Y.Z` (`web/deploy/deploy.ps1 -Target prod -Tag vX.Y.Z`); changes are listed in
 [CHANGELOG.md](CHANGELOG.md).

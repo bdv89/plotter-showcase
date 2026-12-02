@@ -6,8 +6,8 @@
 | **prod** | `…\260324` | **un tag git** (`vX.Y.Z`), en lecture seule : on n'y code jamais | `CSVPlotter` · 9099 | `…/plotter/` |
 
 Un seul dépôt de référence : **`origin`** (github.com/bdv89/plotter, privé). La **vitrine publique**
-(github.com/bdv89/plotter-showcase) partage le même historique et n'est mise à jour que sur décision,
-via `tools/publish-showcase.ps1` (contrôle anti-fuite inclus).
+(github.com/bdv89/plotter-showcase) n'est mise à jour que sur décision, via `tools/publish-showcase.ps1` :
+un commit par version, sans les commits intermédiaires du dépôt privé (contrôle anti-fuite inclus).
 
 **Cycle d'une version** :
 ```powershell
@@ -15,7 +15,7 @@ via `tools/publish-showcase.ps1` (contrôle anti-fuite inclus).
 git commit … ; git push origin main
 # 2. déployer en beta et valider sur /plotter-exp/ (admin)
 .\web\deploy\deploy.ps1 -Target beta
-# 3. version : bump web/backend/main.py + web/frontend/package.json, CHANGELOG.md, puis
+# 3. version : bump web/backend/version.py + web/frontend/package.json, CHANGELOG.md, puis
 git tag v0.3.1 ; git push origin main v0.3.1
 # 4. déployer la prod depuis le tag (admin) — checkout du tag dans …\260324, pip, build, restart
 .\web\deploy\deploy.ps1 -Target prod -Tag v0.3.1
@@ -25,6 +25,13 @@ git tag v0.3.1 ; git push origin main v0.3.1
 `deploy.ps1` remplace les anciens `promote-dev-to-beta.ps1` / `promote-exp-to-prod.ps1` (copies robocopy
 entre dossiers, supprimés) : plus de copie de source, donc plus de « code édité mais pas propagé » (ancien piège n°1).
 La version servie se lit dans `/<base>/openapi.json` (`info.version`) ; le script la contrôle après déploiement.
+
+**Retour arrière** : redéployer le tag précédent, depuis le dossier beta, en administrateur (~1 min de coupure) :
+```powershell
+.\web\deploy\deploy.ps1 -Target prod -Tag v0.5.2
+```
+Sessions, liens de partage et compteurs sont hors du dépôt : un changement de version n'y touche pas. Les pools
+écrits par la v0.6.0 s'ouvrent avec la v0.5.x, qui ignore la provenance (et la perd si elle les réenregistre).
 
 **Historique réécrit le 2026-10-06** (`git filter-repo`) pour retirer les fichiers d'assistants IA, des données
 de labo, des chemins/IP internes et l'email professionnel. Sauvegarde de l'ancien historique :
@@ -139,13 +146,28 @@ Le backend monte un serveur MCP sur `/mcp`, proxifié en `/plotter/mcp/` (bloc d
 est affichée dans le panneau d'aide (`?`) de l'app :
 
 ```
-claude mcp add --transport http plotter http://<serveur>/plotter/mcp/
+claude mcp add --transport http plotter http://<serveur>/plotter/mcp
 ```
 
-⚠️ **Le `/` final est obligatoire** (FastMCP monte sa route sur `/`, cf. PITFALLS #8) : sans
-lui, la requête POST tombe sur le mount `/` du frontend (StaticFiles) au lieu du serveur MCP →
-**405 Method Not Allowed**, connexion impossible. Vérifié en reproduisant le middleware nginx +
-FastAPI en local le 2026-11-16.
+⚠️ **Trois prérequis découverts en vérifiant le MCP de bout en bout le 2026-11-30, aucun
+visible dans les logs applicatifs (le code du serveur MCP lui-même fonctionnait) :**
+
+1. **Le bloc nginx `location /plotter/mcp` doit exister dans `services.conf` réel** — ce n'est
+   pas automatique, `services-plotter.conf` n'est qu'un modèle à copier. Resté absent depuis
+   l'introduction du MCP (v0.3.0) : personne n'a jamais pu s'y connecter depuis l'extérieur
+   avant ce jour. Utiliser le pattern à **deux blocs** (`location =` exact + `location` préfixe
+   avec slash, les deux vers `.../mcp/`) de `services-plotter.conf` / `services-plotter-exp.conf` :
+   il tolère la commande avec **ou sans** `/` final (FastMCP monte sa route sur `/`, cf.
+   PITFALLS #8 ; sans ce double bloc, l'absence du `/` donne un 405 Method Not Allowed).
+2. **`mcp_server.py` doit désactiver la protection anti-DNS-rebinding de FastMCP**
+   (`TransportSecuritySettings(enable_dns_rebinding_protection=False)`) : activée par défaut dès
+   que le serveur écoute sur `127.0.0.1` (le cas par défaut), elle n'autorise que
+   `Host: 127.0.0.1*`/`localhost*` — derrière nginx, le `Host` transmis est celui du serveur
+   (son nom LAN) → rejeté avec **421 Misdirected Request**, avant même d'atteindre le code
+   applicatif. Déjà hors du modèle de confiance LAN documenté (pas d'authentification), la
+   désactiver n'ajoute aucune surface de risque supplémentaire.
+3. Les deux points ci-dessus sont indépendants : le premier sans le second donne 421, le second
+   sans le premier donne 405 — les deux sont nécessaires pour une connexion externe réussie.
 
 **Deux prérequis côté serveur :**
 

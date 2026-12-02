@@ -107,7 +107,11 @@ def _session_payload(state: AppState) -> dict:
     return {
         "files": files_info,
         "styles": styles,
-        "extracted": dict(state.extracted_columns),
+        # The recipe stays in the pool: the browser does not use it, and it would weigh on every reload.
+        "extracted": {
+            fid: {name: {k: v for k, v in cell.items() if k != "recipe"} for name, cell in cols.items()}
+            for fid, cols in state.extracted_columns.items()
+        },
         "plot_style": state.plot_style,
         "processing": state.processing_settings,
         "plot_settings": {

@@ -1,6 +1,6 @@
 """Référents endpoints (qui contacter pour de l'aide sur Plotter).
 
-Ouvert à tous (modèle LAN sans auth, cf. api/metrics.py). Consommé par panda_hub sur
+Ouvert à tous (modèle LAN sans auth, cf. api/metrics.py). Consommé par le portail du labo sur
 la fiche Plotter : liste des référents + formulaire de self-déclaration.
 """
 

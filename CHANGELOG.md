@@ -1,17 +1,65 @@
 # Changelog
 
 All notable changes to Plotter. Versions follow [Semantic Versioning](https://semver.org/);
-the version number lives in `web/backend/main.py` (`FastAPI(version=...)`) and
+the version number lives in `web/backend/version.py` and
 `web/frontend/package.json`. Each version deployed to production is a git tag `vX.Y.Z`.
 
 ## [Unreleased]
+
+## [0.6.0] — 2026-12-02
+
+### Added
+- **Provenance in every pool** ([docs/PROVENANCE.md](docs/PROVENANCE.md)): SHA-256 of each source
+  file, session start and save dates, recipe of each extracted value, and the journal of what an AI
+  agent did through MCP (client declared at the handshake, tool, parameters, outcome, checksum of
+  the figure returned). Tables `file_provenance` and `action_log`; older pools still open, and
+  Plotter 0.5 opens the new ones.
+- Experiment metadata (`<experiment_id>_meta.json`, e.g. from PEOscillo) found next to a file opened
+  by an agent or by the folder watch is carried into the pool: recorded checksum, algorithm versions,
+  edit history. A data file modified since the experiment is reported (`integrity: mismatch`).
+
+### Fixed
+- A pool saved by an agent reopened with **raw** curves even when the agent had plotted processed
+  ones: `plot` did not record its processing.
+- The pool version was always `web-0.1.0`, its date was empty, and the operation of an extracted
+  value was saved as `Unknown`.
+
+### Changed
+- The version number has a single source in the backend, `web/backend/version.py`.
+- `tools/publish-showcase.ps1` publishes one commit per release instead of the private history, and
+  also refuses the name of the machine and of the user running it.
+
+## [0.5.2] — 2026-11-30
+
+### Fixed
+- Nom d'hôte interne écrit en clair par erreur dans le CHANGELOG, `mcp_server.py` et la doc
+  (entrée v0.5.1) — reformulé en générique avant publication de la vitrine publique.
+
+## [0.5.1] — 2026-11-30
+
+### Fixed
+- MCP inaccessible derrière nginx (`421 Misdirected Request`) : FastMCP active par défaut une
+  protection anti-DNS-rebinding qui n'autorise que `Host: 127.0.0.1*`/`localhost*` (déclenchée
+  dès que le serveur écoute sur `127.0.0.1`, ce qui est le cas par défaut). Derrière le reverse
+  proxy, le `Host` transmis est celui du serveur (son nom LAN) → rejeté avant même d'atteindre
+  le code applicatif, qui lui fonctionnait déjà. Désactivée explicitement dans `mcp_server.py`
+  (déjà hors du modèle de confiance LAN documenté — pas d'authentification). Trouvé en vérifiant
+  le MCP de bout en bout via le vrai chemin externe (`http://<serveur>/plotter/mcp/`), après avoir
+  aussi découvert et corrigé l'absence du bloc nginx `/plotter/mcp` lui-même (jamais ajouté à
+  `services.conf` depuis l'introduction du MCP en v0.3.0 — donc jamais joignable en externe avant
+  ce jour, quel que soit le slash final).
+- Bloc nginx `/plotter/mcp` et `/plotter-exp/mcp` : n'existaient pas dans la config nginx réelle
+  (`services.conf`), malgré le modèle fourni dans `services-plotter*.conf`. Ajoutés avec un pattern
+  à deux blocs (`location =` exact + `location` préfixe avec slash, tous deux vers
+  `http://127.0.0.1:<port>/mcp/`) qui tolère la commande de connexion avec ou sans slash final —
+  calqué sur le pattern déjà utilisé par les services `inventory`/`inventaire` du lab.
 
 ## [0.5.0] — 2026-11-30
 
 ### Added
 - **Referents** (`GET`/`POST /api/referents`): self-declaration of who to contact for help on
   Plotter, modelled on `core/metrics.py` (same `METRICS_DB` SQLite, dedicated table). Consumed
-  by panda_hub's Plotter info panel, not by the Plotter frontend itself.
+  by the lab portal's Plotter info panel, not by the Plotter frontend itself.
 
 ### Changed
 - In-app tutorial (last step) mentions **Share**.

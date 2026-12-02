@@ -30,12 +30,16 @@ Deux duplications assumées, documentées parce qu'elles ne seront jamais resync
    Rien ici ne lit `plot_style`, volontairement — il n'y a donc rien à synchroniser.
 """
 
+import functools
+import hashlib
 import io
+import json
 import math
 import os
 import re
 import uuid
 from contextlib import contextmanager
+from pathlib import Path
 
 import anyio
 import matplotlib
@@ -49,16 +53,28 @@ from api.pool import load_pool  # noqa: E402
 from api.share import create_snapshot, share_url  # noqa: E402
 from api.upload import ALLOWED_EXTENSIONS, upload_files  # noqa: E402
 from config import SHARE_PATH  # noqa: E402
+from core import provenance  # noqa: E402
 from core.db_schema import save_to_sqlite  # noqa: E402
 from core.extraction import OPERATIONS  # noqa: E402
 from fastapi import HTTPException  # noqa: E402
 from mcp.server.fastmcp import Context, FastMCP, Image  # noqa: E402
+from mcp.server.transport_security import TransportSecuritySettings  # noqa: E402
 from models.schemas import ExtractRequest, PlotRequest  # noqa: E402
 from sessions import build_data_pool, manager  # noqa: E402
 from starlette.datastructures import UploadFile  # noqa: E402
 from state import AppState  # noqa: E402
+from version import __version__  # noqa: E402
 
-mcp = FastMCP("csv-plotter", streamable_http_path="/")
+# FastMCP active par defaut une protection anti-DNS-rebinding qui n'autorise que
+# Host: 127.0.0.1/localhost (cf. host="127.0.0.1" par defaut). Derriere nginx, le
+# Host transmis est celui du serveur (son nom LAN) -> 421 Misdirected Request
+# sans ce qui suit. Desactivee car deja hors de portee du modele de confiance LAN
+# documente (pas d'authentification, cf. PITFALLS/DEPLOY.md « Securite »).
+mcp = FastMCP(
+    "csv-plotter",
+    streamable_http_path="/",
+    transport_security=TransportSecuritySettings(enable_dns_rebinding_protection=False),
+)
 
 POOL_EXTENSIONS = {".db", ".dpool"}
 
@@ -83,6 +99,53 @@ def _session(sid: str):
     state = manager.get(sid)
     with state.lock:
         yield state
+
+
+LOG_RESULT_MAX = 2000  # characters kept of each tool's answer
+
+
+def _logged(tool):
+    """Journal de l'agent : chaque appel d'outil est ajouté à `state.action_log`, donc au pool.
+
+    L'appelant est celui que le client MCP DÉCLARE au handshake (clientInfo) : ce n'est pas une
+    authentification. L'entrée est écrite après l'appel, si bien qu'un save()/share() n'est pas
+    dans l'instantané qu'il produit (sa date y est : pool_settings.timestamp). Ouvrir un pool
+    remplace la session, journal compris : le pool apporte le sien, qui continue.
+    """
+
+    @functools.wraps(tool)  # garde la signature et la docstring lues par FastMCP
+    async def wrapper(**kwargs):
+        try:
+            result = await tool(**kwargs)
+        except Exception as exc:
+            _record(tool.__name__, kwargs, {"error": str(exc)})
+            raise
+        _record(tool.__name__, kwargs, result)
+        return result
+
+    return wrapper
+
+
+def _record(tool: str, kwargs: dict, result) -> None:
+    ctx = kwargs["ctx"]
+    client = getattr(ctx.session.client_params, "clientInfo", None)
+    if isinstance(result, list):  # plot() : [image, résumé]
+        result = result[-1]
+    text = result if isinstance(result, str) else json.dumps(result, ensure_ascii=False, default=str)
+    with _session(_sid(ctx)) as state:
+        state.action_log.append({
+            "at": provenance.now(),
+            "client_name": getattr(client, "name", None),
+            "client_version": getattr(client, "version", None),
+            "software_version": __version__,
+            "tool": tool,
+            "params": json.dumps(
+                {k: v for k, v in kwargs.items() if k != "ctx" and v is not None},
+                ensure_ascii=False, default=str,
+            ),
+            "ok": not (isinstance(result, dict) and "error" in result),
+            "result": text if len(text) <= LOG_RESULT_MAX else text[:LOG_RESULT_MAX] + "…",
+        })
 
 
 def _file_id(state: AppState, filename: str) -> str | None:
@@ -233,7 +296,8 @@ def _populations(state: AppState, group_by: list[int]) -> list[dict]:
 # --------------------------------------------------------------------------
 
 @mcp.tool()
-async def list_share() -> dict:
+@_logged
+async def list_share(ctx: Context) -> dict:
     """Liste les fichiers du dossier partagé (SHARE_PATH) : c'est par là que les
     données entrent. Le serveur ne voit PAS le disque de l'utilisateur — pour
     faire analyser des fichiers, il faut d'abord les déposer sur ce partage."""
@@ -261,6 +325,7 @@ async def list_share() -> dict:
 
 
 @mcp.tool()
+@_logged
 async def open_files(names: list[str], ctx: Context) -> dict:
     """Charge des fichiers du partage dans la session.
 
@@ -270,6 +335,9 @@ async def open_files(names: list[str], ctx: Context) -> dict:
 
     Un fichier rejeté (mauvaise extension, illisible) n'interrompt rien : il
     ressort dans `rejected`. Toujours vérifier cette liste avant de conclure.
+
+    Si un `<essai>_meta.json` accompagne la donnée, `integrity` compare l'empreinte relevée à
+    l'acquisition avec le fichier ouvert : `mismatch` = fichier modifié depuis l'essai, à signaler.
     """
     sid = _sid(ctx)
     loaded, rejected, replaced = [], [], []
@@ -297,9 +365,16 @@ async def open_files(names: list[str], ctx: Context) -> dict:
                 if info.error:
                     rejected.append({"name": info.filename, "error": info.error})
                 else:
-                    loaded.append(
-                        {"name": info.filename, "rows": info.row_count, "columns": info.columns}
+                    prov = state.files[info.file_id]["provenance"]
+                    prov["experiment"] = await anyio.to_thread.run_sync(
+                        provenance.read_experiment, Path(SHARE_PATH) / info.filename, prov["sha256"]
                     )
+                    entry = {"name": info.filename, "rows": info.row_count, "columns": info.columns,
+                             "sha256": prov["sha256"]}
+                    if prov["experiment"]:
+                        entry["experiment_id"] = prov["experiment"]["experiment_id"]
+                        entry["integrity"] = prov["experiment"]["integrity"]
+                    loaded.append(entry)
 
         return {
             "loaded": loaded,
@@ -315,6 +390,7 @@ def _read_bytes(path: str) -> bytes:
 
 
 @mcp.tool()
+@_logged
 async def session(ctx: Context) -> dict:
     """État de la session : fichiers chargés, colonnes disponibles, valeurs extraites."""
     sid = _sid(ctx)
@@ -346,6 +422,7 @@ async def session(ctx: Context) -> dict:
 
 
 @mcp.tool()
+@_logged
 async def describe(name: str, ctx: Context, rows: int = 5) -> dict:
     """Premières lignes d'un fichier — pour voir les unités et les ordres de
     grandeur avant de choisir les colonnes X et Y."""
@@ -369,6 +446,7 @@ async def describe(name: str, ctx: Context, rows: int = 5) -> dict:
 
 
 @mcp.tool()
+@_logged
 async def plot(
     x_column: str,
     y_columns: list[str],
@@ -412,6 +490,10 @@ async def plot(
             state.x_column = x_resolved
             state.y_columns = list(y_resolved)
             state.y2_columns = list(y2_resolved)
+            # Idem pour le traitement : sans lui, le pool rouvert montrerait des courbes brutes
+            # là où l'agent a tracé des courbes traitées. Ce n'est pas un état relu par plot() ou
+            # extract() (chaque appel porte le sien), seulement ce que le pool enregistre.
+            state.processing_settings = dict(processing or {})
 
             # /plot-data met le file_id dans trace.name (c'est le frontend qui y
             # substitue le legend_label). On fait pareil, sinon la légende de la
@@ -457,7 +539,11 @@ async def plot(
         fig.savefig(buffer, format="png")
         plt.close(fig)
 
-        report = {"traces": summary, "traces_drawn": len(traces)}
+        report = {
+            "png_sha256": hashlib.sha256(buffer.getvalue()).hexdigest(),  # relie l'image au journal
+            "traces": summary,
+            "traces_drawn": len(traces),
+        }
         if missing_files:
             report["files_not_loaded"] = missing_files
         if len(traces) < expected:
@@ -472,6 +558,7 @@ async def plot(
 
 
 @mcp.tool()
+@_logged
 async def extract(
     operation: str,
     column: str,
@@ -510,6 +597,10 @@ async def extract(
             x_col = _resolve_column(state, file_ids, x_column)
             cond_col = _resolve_column(state, file_ids, condition_column)
             values, failed = {}, {}
+            # Rien de tracé : le traitement de l'extraction est le seul de la session. Sinon celui
+            # de la figure reste, et chaque valeur garde le sien (extracted_columns.recipe).
+            if processing and not state.y_columns:
+                state.processing_settings = dict(processing)
             for fid in file_ids:
                 name = state.files[fid]["filename"]
                 try:
@@ -545,6 +636,7 @@ async def extract(
 
 
 @mcp.tool()
+@_logged
 async def stats(ctx: Context, group_by: list[int] | None = None) -> dict:
     """Statistiques par population sur les colonnes extraites :
     n · moyenne · SD · CV% · min · max · médiane.
@@ -576,6 +668,7 @@ async def stats(ctx: Context, group_by: list[int] | None = None) -> dict:
 
 
 @mcp.tool()
+@_logged
 async def save(name: str, ctx: Context) -> dict:
     """Sauvegarde la session en pool .db sur le partage.
 
@@ -611,6 +704,7 @@ async def save(name: str, ctx: Context) -> dict:
 
 
 @mcp.tool()
+@_logged
 async def share(ctx: Context) -> dict:
     """Crée un lien de partage vers l'état actuel de la session (instantané, 90 jours).
 

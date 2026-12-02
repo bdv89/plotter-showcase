@@ -1,7 +1,8 @@
 """Extraction endpoints - compute statistical metrics from data."""
 
 from core.extraction import OPERATIONS, compute_extraction
-from core.processing import apply_processing_cached
+from core.processing import apply_processing_cached, is_active
+from core.provenance import now
 from fastapi import APIRouter, Depends, HTTPException
 from models.schemas import ExtractRemoveRequest, ExtractRequest
 from sessions import get_session, manager
@@ -46,10 +47,18 @@ def extract_single(req: ExtractRequest, state: AppState = Depends(get_session)):
         if req.file_id not in state.extracted_columns:
             state.extracted_columns[req.file_id] = {}
 
+        # How the value was obtained, saved in the pool next to it (processing only if it was on).
+        recipe = req.model_dump(exclude={'file_id', 'column_name', 'precision', 'operation'}, exclude_none=True)
+        if not is_active(req.processing):
+            recipe.pop('processing', None)
+        recipe['computed_at'] = now()
+
         col_name = req.column_name or f"{req.operation}({req.column})"
         state.extracted_columns[req.file_id][col_name] = {
             'value': rounded,
             'precision': req.precision,
+            'operation': req.operation,
+            'recipe': recipe,
         }
 
         return {

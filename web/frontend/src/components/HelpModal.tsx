@@ -4,9 +4,8 @@ import { copyToClipboard } from '../utils/clipboard';
 
 // L'URL suit la base du build (/plotter/, /plotter-exp/ ou / en dev) : une seule
 // commande valable quel que soit le déploiement, sans rien coder en dur.
-// Slash final OBLIGATOIRE : FastMCP est monté avec streamable_http_path="/" (cf. PITFALLS #8),
-// donc sans lui nginx/Starlette renvoient la requête POST sur la route "/" du mount parent
-// (StaticFiles) au lieu du serveur MCP → 405 Method Not Allowed, connexion impossible.
+// Avec slash final : fonctionne aussi sans grâce au double bloc nginx (location = exact +
+// préfixe avec slash, cf. services-plotter.conf) ajouté après le 405 initial — voir PITFALLS #8.
 const MCP_URL = `${window.location.origin}${import.meta.env.BASE_URL}mcp/`;
 const MCP_COMMAND = `claude mcp add --transport http plotter ${MCP_URL}`;
 

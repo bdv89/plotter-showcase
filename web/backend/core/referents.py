@@ -2,7 +2,7 @@
 
 Calqué sur `core/metrics.py` : même SQLite (`METRICS_DB`), connexions sqlite courtes
 ouvertes/fermées par appel, `threading.Lock` pour sérialiser les écritures (un seul
-worker uvicorn). Consommé par panda_hub (fiche Plotter : liste + self-déclaration).
+worker uvicorn). Consommé par le portail du labo (fiche Plotter : liste + self-déclaration).
 """
 from __future__ import annotations
 

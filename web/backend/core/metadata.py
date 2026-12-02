@@ -94,7 +94,7 @@ def find_for(data_path) -> Path | None:
         try:
             if data_path.name in data_files(load(meta_path)):
                 return meta_path
-        except (OSError, ValueError):
+        except (OSError, ValueError, AttributeError, TypeError):  # unreadable or not an object
             continue
     for meta_path in candidates:
         if data_path.name.startswith(meta_path.name[: -len(META_SUFFIX)] + "_"):

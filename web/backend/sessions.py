@@ -24,8 +24,10 @@ from config import (
     UPLOAD_DIR,
 )
 from core.db_schema import load_from_sqlite, save_to_sqlite
+from core.provenance import now
 from fastapi import Header
 from state import AppState
+from version import __version__
 
 # Cap concurrent heavy CPU jobs (process/extract) so N users can't thrash the box.
 HEAVY_SEM = threading.BoundedSemaphore(HEAVY_CONCURRENCY)
@@ -52,6 +54,7 @@ def build_data_pool(state: AppState) -> dict:
             'data': file_info['data'],
             'headers': file_info.get('headers', list(file_info['data'].columns)),
             'units': file_info.get('units', {}),
+            'provenance': file_info.get('provenance', {}),
         }
         if file_id in state.extracted_columns:
             entry['extracted_data'] = state.extracted_columns[file_id]
@@ -74,7 +77,12 @@ def build_data_pool(state: AppState) -> dict:
         },
         'plot_style_settings': state.plot_style,
         'processing_settings': state.processing_settings,
-        'metadata': {'version': 'web-0.1.0'},
+        'metadata': {
+            'version': __version__,
+            'timestamp': now(),
+            'session_started': state.session_started,
+        },
+        'action_log': list(state.action_log),
     }
 
 
@@ -97,6 +105,9 @@ def restore_from_data_pool(state: AppState, data_pool: dict) -> None:
             'data': file_entry.get('data', pd.DataFrame()),
             'headers': file_entry.get('headers', []),
             'units': file_entry.get('units', {}),
+            # Empty for a pool saved before v0.6.0: the checksum of the original file is unknown
+            # (it cannot be recomputed from the data stored in the pool).
+            'provenance': file_entry.get('provenance', {}),
         }
         if 'extracted_data' in file_entry:
             state.extracted_columns[file_id] = file_entry['extracted_data']
@@ -116,6 +127,8 @@ def restore_from_data_pool(state: AppState, data_pool: dict) -> None:
     state.y_columns = plot_settings.get('y_columns', [])
     state.y2_columns = plot_settings.get('y2_columns', [])
     state.processing_settings = data_pool.get('processing_settings', {})
+    state.session_started = data_pool.get('metadata', {}).get('session_started') or state.session_started
+    state.action_log = list(data_pool.get('action_log', []))
 
 
 class SessionManager:

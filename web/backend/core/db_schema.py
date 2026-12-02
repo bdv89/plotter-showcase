@@ -17,7 +17,7 @@ import pandas as pd
 
 
 def create_schema(cursor):
-    """Create SQLite schema with 6 tables for data pool storage
+    """Create SQLite schema with 8 tables for data pool storage
 
     Tables:
     - files: file metadata (filename, headers, units, is_checked)
@@ -26,6 +26,10 @@ def create_schema(cursor):
     - extracted_columns: data extraction results
     - pool_settings: global pool config (singleton)
     - fit_results: peak fitting results
+    - file_provenance: checksum of each source file and its experiment metadata (v0.6.0)
+    - action_log: what the AI agent did through MCP (v0.6.0)
+
+    Additions only: an older pool opens here without them, and an older Plotter ignores them.
 
     Args:
         cursor: sqlite3.Cursor object
@@ -74,6 +78,7 @@ def create_schema(cursor):
             value REAL,
             operation TEXT,
             precision INTEGER DEFAULT 6,
+            recipe TEXT,
             FOREIGN KEY (file_id) REFERENCES files(id) ON DELETE CASCADE,
             UNIQUE(file_id, column_name)
         )
@@ -90,7 +95,8 @@ def create_schema(cursor):
             processing_settings TEXT,
             extracted_sort_state TEXT,
             version TEXT,
-            timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            session_started TEXT
         )
     """)
 
@@ -103,6 +109,33 @@ def create_schema(cursor):
             peak_data TEXT,
             FOREIGN KEY (file_id) REFERENCES files(id) ON DELETE CASCADE,
             UNIQUE(file_id)
+        )
+    """)
+
+    # 7. FILE_PROVENANCE: empreinte du fichier source + métadonnées d'essai (JSON)
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS file_provenance (
+            file_id INTEGER PRIMARY KEY,
+            sha256 TEXT,
+            size_bytes INTEGER,
+            loaded_at TEXT,
+            experiment TEXT,
+            FOREIGN KEY (file_id) REFERENCES files(id) ON DELETE CASCADE
+        )
+    """)
+
+    # 8. ACTION_LOG: journal des outils MCP appelés par l'agent
+    cursor.execute("""
+        CREATE TABLE IF NOT EXISTS action_log (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            at TEXT NOT NULL,
+            client_name TEXT,
+            client_version TEXT,
+            software_version TEXT,
+            tool TEXT NOT NULL,
+            params TEXT,
+            ok BOOLEAN,
+            result TEXT
         )
     """)
 
@@ -166,6 +199,17 @@ def convert_dpool_to_db(data_pool, db_path):
                 print(f"❌ Failed to insert {filename}: {e}")
                 continue
 
+            # Provenance of the source file (absent from older pools)
+            prov = file_data.get('provenance') or {}
+            if prov:
+                cursor.execute("""
+                    INSERT INTO file_provenance (file_id, sha256, size_bytes, loaded_at, experiment)
+                    VALUES (?, ?, ?, ?, ?)
+                """, (
+                    file_id, prov.get('sha256'), prov.get('size_bytes'), prov.get('loaded_at'),
+                    json.dumps(prov['experiment'], ensure_ascii=False) if prov.get('experiment') else None
+                ))
+
             # 2. INSERT DataFrame as CSV text
             if 'data' in file_data:
                 try:
@@ -207,15 +251,18 @@ def convert_dpool_to_db(data_pool, db_path):
                             value = col_data.get('value')
                             operation = col_data.get('operation', 'Unknown')
                             precision = col_data.get('precision', 6)
+                            recipe = col_data.get('recipe')
                         else:
                             value = col_data
                             operation = 'Unknown'
                             precision = 6
+                            recipe = None
 
                         cursor.execute("""
-                            INSERT INTO extracted_columns (file_id, column_name, value, operation, precision)
-                            VALUES (?, ?, ?, ?, ?)
-                        """, (file_id, col_name, value, operation, precision))
+                            INSERT INTO extracted_columns (file_id, column_name, value, operation, precision, recipe)
+                            VALUES (?, ?, ?, ?, ?, ?)
+                        """, (file_id, col_name, value, operation, precision,
+                              json.dumps(recipe, ensure_ascii=False) if recipe else None))
                         extracted_count += 1
                     except Exception as e:
                         print(f"⚠️ Failed to save extracted column '{col_name}' for {filename}: {e}")
@@ -229,8 +276,8 @@ def convert_dpool_to_db(data_pool, db_path):
                 INSERT INTO pool_settings (
                     x_column, y_columns, y2_columns,
                     plot_style_settings, processing_settings, extracted_sort_state,
-                    version, timestamp
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+                    version, timestamp, session_started
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, (
                 data_pool.get('plot_settings', {}).get('x_column'),
                 json.dumps(data_pool.get('plot_settings', {}).get('y_columns', [])),
@@ -239,11 +286,17 @@ def convert_dpool_to_db(data_pool, db_path):
                 json.dumps(data_pool.get('processing_settings', {})),
                 json.dumps(data_pool.get('extracted_column_sort_state', {})),
                 data_pool.get('metadata', {}).get('version', '1.0.0'),
-                data_pool.get('metadata', {}).get('timestamp')
+                data_pool.get('metadata', {}).get('timestamp'),
+                data_pool.get('metadata', {}).get('session_started')
             ))
             print("🔵 Saved pool settings")
         except Exception as e:
             print(f"⚠️ Failed to save pool settings: {e}")
+
+        cursor.executemany("""
+            INSERT INTO action_log (at, client_name, client_version, software_version, tool, params, ok, result)
+            VALUES (:at, :client_name, :client_version, :software_version, :tool, :params, :ok, :result)
+        """, data_pool.get('action_log', []))
 
         # 6. INSERT fit_results
         fit_count = 0
@@ -338,8 +391,24 @@ def load_from_sqlite(db_path):
             'plot_settings': {},
             'plot_style_settings': {},
             'processing_settings': {},
-            'extracted_column_sort_state': {}
+            'extracted_column_sort_state': {},
+            'action_log': []
         }
+
+        # Pools saved before v0.6.0 have neither these tables nor these columns.
+        tables = {r['name'] for r in cursor.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
+        provenance = {}
+        if 'file_provenance' in tables:
+            for p in cursor.execute("SELECT * FROM file_provenance").fetchall():
+                provenance[p['file_id']] = {
+                    'sha256': p['sha256'], 'size_bytes': p['size_bytes'], 'loaded_at': p['loaded_at'],
+                    'experiment': json.loads(p['experiment']) if p['experiment'] else None
+                }
+        if 'action_log' in tables:
+            data_pool['action_log'] = [
+                {k: r[k] for k in r.keys() if k != 'id'}
+                for r in cursor.execute("SELECT * FROM action_log ORDER BY id").fetchall()
+            ]
 
         # Load files with JOIN to get all data in one query
         cursor.execute("""
@@ -386,12 +455,13 @@ def load_from_sqlite(db_path):
                 'filename': row['filename'],
                 'data': df,
                 'headers': headers,
-                'units': units
+                'units': units,
+                'provenance': provenance.get(row['id'], {})
             }
 
             # Load extracted columns for this file
             cursor.execute("""
-                SELECT column_name, value, operation, precision
+                SELECT *
                 FROM extracted_columns
                 WHERE file_id = ?
             """, (row['id'],))
@@ -405,6 +475,8 @@ def load_from_sqlite(db_path):
                         'operation': ext_row['operation'],
                         'precision': ext_row['precision']
                     }
+                    if 'recipe' in ext_row.keys() and ext_row['recipe']:
+                        extracted[ext_row['column_name']]['recipe'] = json.loads(ext_row['recipe'])
                 file_entry['extracted_data'] = extracted
                 print(f"✅ Restored {len(extracted)} extracted columns for {row['filename']}")
 
@@ -457,7 +529,9 @@ def load_from_sqlite(db_path):
 
             data_pool['metadata'] = {
                 'version': settings_row['version'],
-                'timestamp': settings_row['timestamp']
+                'timestamp': settings_row['timestamp'],
+                'session_started': (settings_row['session_started']
+                                    if 'session_started' in settings_row.keys() else None)
             }
             print("✅ Loaded pool settings")
 

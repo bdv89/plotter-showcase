@@ -4,6 +4,8 @@
 import threading
 from collections import OrderedDict
 
+from core.provenance import now
+
 MAX_CACHE_SIZE = 50
 
 
@@ -20,14 +22,17 @@ class AppState:
         # re-entrantly (only used in get_session, once per request).
         self.lock = threading.Lock()
 
-        self.files = {}  # file_id -> {filename, file_path, data (DataFrame), headers, units}
+        # file_id -> {filename, file_path, data (DataFrame), headers, units, provenance}
+        self.files = {}
         self.styles = {}  # file_id -> {line_color, line_color_y2, line_style, legend_label}
         self.processing_settings = {}  # flat, session-wide ProcessingSettings dict
         self.plot_style = {}  # DEFAULT_STYLE_SETTINGS
-        self.extracted_columns = {}  # file_id -> {col_name: {value, precision}}
+        self.extracted_columns = {}  # file_id -> {col_name: {value, precision, operation, recipe}}
         self.x_column = ""
         self.y_columns = []
         self.y2_columns = []
+        self.session_started = now()
+        self.action_log = []  # what the AI agent did (mcp_server.py), saved in the pool
         # Processed DataFrames (LRU, max 50). Key = file_id + processing settings
         # + columns (built in core/processing.py) so a stale entry is impossible.
         self.processed_cache = OrderedDict()
@@ -63,6 +68,8 @@ class AppState:
         self.x_column = ""
         self.y_columns = []
         self.y2_columns = []
+        self.session_started = now()
+        self.action_log = []
         self.processed_cache.clear()
         self.watch_folder = ""
         self.watch_sigs = {}

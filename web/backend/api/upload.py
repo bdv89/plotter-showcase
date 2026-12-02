@@ -4,6 +4,7 @@ import os
 from uuid import uuid4
 
 from config import MAX_FILES
+from core import provenance
 from core.data_loader import load_file
 from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from models.schemas import FileInfo
@@ -70,6 +71,7 @@ async def upload_files(files: list[UploadFile] = File(...),
                 'data': df,
                 'headers': parsed['headers'],
                 'units': parsed['units'],
+                'provenance': provenance.of_bytes(content),
             }
             results.append(FileInfo(
                 file_id=file_id, filename=filename,

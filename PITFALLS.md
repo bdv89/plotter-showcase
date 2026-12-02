@@ -938,7 +938,7 @@ Deux bugs collatéraux venaient du même endroit : le pipeline bouclait sur `sel
 
 **Symptom** — dans `access.log`, des requêtes API en **chemin absolu**, sans le sous-chemin :
 ```
-GET /api/session          404   referrer: http://mn-panda/plotter/
+GET /api/session          404   referrer: http://<serveur>/plotter/
 GET /api/metrics/summary  404
 CreateFile() "<NGINX_DIR>/html/api/session" failed      (error.log)
 ```

@@ -3,15 +3,16 @@
 #   .\tools\publish-showcase.ps1 -Tag v0.3.0            # controle anti-fuite puis publication
 #   .\tools\publish-showcase.ps1 -Tag v0.3.0 -DryRun    # controle seulement
 #
-# Le depot prive (origin) et la vitrine partagent le MEME historique : tout ce qui est commite
-# dans le prive devient public a la publication suivante. Ce script refuse donc de publier si
-# l'historique jusqu'au tag contient une information interne :
-#   - chaines : email professionnel, chemins D:\restart, IP internes du LAN (10.108.*), nom du proxy interne
-#     (en majuscules : nom du reverse-proxy interne ; "Materia Nova" en casse normale est autorise) ;
+# La vitrine recoit UN commit par version : le contenu exact du tag, pose sur son main actuel, avec
+# pour message la section du CHANGELOG. Les commits intermediaires du depot prive ne sont pas publies
+# (une information interne ecrite puis corrigee entre deux versions resterait sinon lisible dans
+# l'historique public). Le script refuse de publier si l'ajout contient une information interne :
+#   - chaines : email professionnel, chemins internes, IP du LAN et Tailscale, nom du proxy interne
+#     (en majuscules ; "Materia Nova" en casse normale est autorise), nom de CETTE machine et de
+#     l'utilisateur courant (lus a l'execution : les ecrire ici les rendrait publics) ;
 #   - fichiers : instructions d'assistants IA (CLAUDE*.md, AGENTS.md, .claude/), pools et
 #     donnees (*.db, *.dpool, *.xls*, *.csv hors examples/demo-data), fichiers _tmp_*.
-# En cas d'alerte : retirer l'information du depot (et si elle est deja dans l'historique,
-# reecrire l historique avec git filter-repo, cf. web/deploy/DEPLOY.md) avant de republier.
+# En cas d'alerte : corriger, puis publier une nouvelle version.
 
 param(
     [Parameter(Mandatory = $true)][string]$Tag,
@@ -29,7 +30,10 @@ $contentPatterns = @(
     '(?i)@materianova\.be',
     '(?i)\b[a-z]:[\\/]+restart[\\/]',
     '\b10\.108\.\d+\.\d+',
-    '\bMATERIA\b'
+    '\bMATERIA\b',
+    '\b100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.\d+\.\d+',
+    "(?i)\b$([regex]::Escape($env:COMPUTERNAME))\b",
+    "(?i)\b$([regex]::Escape($env:USERNAME))\b"
 )
 $filePatterns = @(
     '(^|/)CLAUDE[^/]*\.md$', '(^|/)AGENTS\.md$', '(^|/)\.claude/',
@@ -37,18 +41,37 @@ $filePatterns = @(
 )
 $allowedCsv = '^(examples/demo-data/[^/]+|test_denoising)\.csv$|^examples/demo-data/'
 
-Write-Host "Controle anti-fuite de l'historique jusqu'a $Tag..." -ForegroundColor Cyan
+if (-not (& git -C $repo remote | Select-String -SimpleMatch -Pattern 'showcase')) {
+    & git -C $repo remote add showcase $showcaseUrl
+}
+& git -C $repo fetch --quiet --no-tags showcase main
+if ($LASTEXITCODE -ne 0) { Write-Host "git fetch de la vitrine a echoue." -ForegroundColor Red; exit 1 }
+$base = & git -C $repo rev-parse FETCH_HEAD
+
+# Message = section de la version dans le CHANGELOG du tag.
+# Passage par des fichiers : PowerShell 5 recode les pipes, et les accents seraient perdus.
+$version = $Tag.TrimStart('v')
+$utf8 = New-Object System.Text.UTF8Encoding($false)
+[Console]::OutputEncoding = $utf8
+$changelog = (& git -C $repo show "${Tag}:CHANGELOG.md") -join "`n"
+$section = [regex]::Match($changelog, "(?ms)^## \[$([regex]::Escape($version))\][^\n]*\n(.*?)(?=^## \[|\z)").Groups[1].Value.Trim()
+if (-not $section) { Write-Host "Pas de section [$version] dans CHANGELOG.md." -ForegroundColor Red; exit 1 }
+$trailers = (& git -C $repo log -1 --format='%(trailers)' $Tag) -join "`n"   # Co-Authored-By...
+$message = "Release $Tag`n`n$section`n`n$($trailers.Trim())`n"
+
+Write-Host "Controle anti-fuite de ce que $Tag ajoute a la vitrine..." -ForegroundColor Cyan
 $problems = @()
 
-# Contenu de tous les commits (diffs, messages, auteurs).
-$log = & git -C $repo log -p --format='commit %H%nauthor %an <%ae>%ncommitter %cn <%ce>%n%B' $Tag
+# Lignes ajoutees depuis la derniere publication, et message.
+$added = @(& git -C $repo diff --no-color $base $Tag | Where-Object { $_ -match '^\+' -and $_ -notmatch '^\+\+\+ ' })
+$added += $message -split "`n"
 foreach ($p in $contentPatterns) {
-    $hits = $log | Select-String -CaseSensitive -Pattern $p | Select-Object -First 3
+    $hits = $added | Select-String -CaseSensitive -Pattern $p | Select-Object -First 3
     foreach ($h in $hits) { $problems += "contenu [$p] : $($h.Line.Trim())" }
 }
 
-# Noms de fichiers ayant existe dans l'historique.
-$names = & git -C $repo log --name-only --format= $Tag | Where-Object { $_ } | Sort-Object -Unique
+# Noms de fichiers du tag.
+$names = & git -C $repo -c core.quotepath=off ls-tree -r --name-only $Tag
 foreach ($n in $names) {
     foreach ($p in $filePatterns) { if ($n -match $p) { $problems += "fichier : $n" } }
     if ($n -match '\.csv$' -and $n -notmatch $allowedCsv) { $problems += "fichier de donnees : $n" }
@@ -60,13 +83,18 @@ if ($problems) {
     exit 1
 }
 Write-Host "Aucune information interne detectee." -ForegroundColor Green
+
+$msgFile = New-TemporaryFile
+try {
+    [IO.File]::WriteAllText($msgFile.FullName, $message, $utf8)
+    $commit = & git -C $repo commit-tree "$Tag^{tree}" -p $base -F $msgFile.FullName
+} finally { Remove-Item $msgFile.FullName }
+if (-not $commit) { Write-Host "Creation du commit impossible." -ForegroundColor Red; exit 1 }
+Write-Host "Commit prepare : $commit (sur $base)"
+& git -C $repo show --stat --format='%an <%ae>%n%s' $commit
 if ($DryRun) { exit 0 }
 
-if (-not (& git -C $repo remote | Select-String -SimpleMatch -Pattern 'showcase')) {
-    & git -C $repo remote add showcase $showcaseUrl
-}
-& git -C $repo push showcase "$Tag^{commit}:refs/heads/main"
-if ($LASTEXITCODE -ne 0) { Write-Host "Push de main vers la vitrine refuse." -ForegroundColor Red; exit 1 }
-& git -C $repo push showcase "refs/tags/$Tag"
-if ($LASTEXITCODE -ne 0) { Write-Host "Push du tag vers la vitrine refuse." -ForegroundColor Red; exit 1 }
+# Le tag public pointe sur le commit public, jamais sur celui du depot prive (il en publierait l'historique).
+& git -C $repo push --atomic showcase "${commit}:refs/heads/main" "${commit}:refs/tags/$Tag"
+if ($LASTEXITCODE -ne 0) { Write-Host "Push vers la vitrine refuse." -ForegroundColor Red; exit 1 }
 Write-Host "Vitrine publiee : $Tag -> $showcaseUrl" -ForegroundColor Green

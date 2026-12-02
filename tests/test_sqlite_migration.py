@@ -8,7 +8,8 @@ import sqlite3
 import pandas as pd
 from core.db_schema import create_schema, load_from_sqlite, save_to_sqlite
 
-EXPECTED_TABLES = {"files", "file_data", "styles", "extracted_columns", "pool_settings", "fit_results"}
+EXPECTED_TABLES = {"files", "file_data", "styles", "extracted_columns", "pool_settings", "fit_results",
+                   "file_provenance", "action_log"}
 
 
 def test_schema_creation(tmp_path):

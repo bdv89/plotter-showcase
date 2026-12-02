@@ -22,9 +22,11 @@ file is re-read once, which is harmless.
 import io
 import os
 import time
+from pathlib import Path
 
 from api.upload import ALLOWED_EXTENSIONS, upload_files
 from config import SHARE_PATH
+from core import provenance
 from core.data_loader import load_file
 from fastapi import APIRouter, Depends, HTTPException, UploadFile
 from models.schemas import FileInfo
@@ -91,18 +93,26 @@ def scan(folder_path: str) -> dict[str, tuple[int, float]]:
     return found
 
 
-def _replace_data(state: AppState, file_id: str, payload: bytes) -> FileInfo:
+def _replace_data(state: AppState, file_id: str, payload: bytes, path: str) -> FileInfo:
     """Reload an existing file in place: same id, so its colour, legend and checkbox stay."""
     entry = state.files[file_id]
     with open(entry["file_path"], "wb") as handle:
         handle.write(payload)
     parsed = load_file(entry["file_path"])
-    entry.update(data=parsed["data"], headers=parsed["headers"], units=parsed["units"])
+    entry.update(data=parsed["data"], headers=parsed["headers"], units=parsed["units"],
+                 provenance=provenance.of_bytes(payload))
+    _add_experiment(entry, path)
     for key in [k for k in state.processed_cache if k.startswith(f"{file_id}|")]:
         del state.processed_cache[key]
     df = parsed["data"]
     return FileInfo(file_id=file_id, filename=entry["filename"],
                     columns=list(df.columns), row_count=len(df))
+
+
+def _add_experiment(entry: dict, path: str) -> None:
+    """Attach the experiment metadata found next to the watched file, if any."""
+    prov = entry["provenance"]
+    prov["experiment"] = provenance.read_experiment(Path(path), prov["sha256"])
 
 
 @router.get("/watch/folders")
@@ -150,7 +160,7 @@ async def poll(req: WatchRequest, state: AppState = Depends(get_session)):
             # Excel file changes when its writer finishes).
             sigs[name] = sig
             try:
-                result.updated.append(_replace_data(state, by_name[name], payload))
+                result.updated.append(_replace_data(state, by_name[name], payload, path))
             except Exception as exc:
                 print(f"⚠️ watch: reload of {name} failed, retried when it changes: {exc}")
         else:
@@ -161,6 +171,8 @@ async def poll(req: WatchRequest, state: AppState = Depends(get_session)):
         infos = await upload_files(files=uploads, state=state)  # persists the session
         for (name, sig, _p), info in zip(new_uploads, infos):
             sigs[name] = sig  # a rejected file is retried when it changes
+            if info.file_id:
+                _add_experiment(state.files[info.file_id], os.path.join(folder_path, name))
             (result.added if info.file_id else result.rejected).append(info)
         state.watch_persisted = time.monotonic()
     elif result.updated and time.monotonic() - state.watch_persisted > PERSIST_EVERY_S:

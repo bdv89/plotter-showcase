@@ -22,6 +22,7 @@ from fastapi.staticfiles import StaticFiles
 from mcp_server import mcp
 from sessions import cleanup_expired, get_session, manager, session_db_path
 from state import AppState
+from version import __version__
 
 # Serveur MCP (LLM) monté plus bas sur /mcp. streamable_http_app() doit être
 # appelé AVANT d'accéder à mcp.session_manager (créé paresseusement).
@@ -50,7 +51,7 @@ async def lifespan(_app: FastAPI):
         yield
 
 
-app = FastAPI(title="CSV Plotter API", version="0.5.0", lifespan=lifespan)
+app = FastAPI(title="CSV Plotter API", version=__version__, lifespan=lifespan)
 
 # CORS still allowed for dev (frontend on a different port). In production the
 # built frontend is served same-origin (below), so CORS is a no-op there.

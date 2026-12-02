@@ -1,8 +1,9 @@
 # Experimental metadata — schema v0 (draft)
 
 **Status**: draft for discussion with the surface-treatment team. The vocabulary, the JSON Schema,
-the validator and example files exist (step 3 of the [Implementation plan](#implementation-plan));
-Plotter does not read metadata files yet.
+the validator and example files exist (step 3 of the [Implementation plan](#implementation-plan)).
+Plotter reads the metadata file next to the data to record provenance ([PROVENANCE.md](PROVENANCE.md));
+it does not display it yet.
 
 **Goal**: every experiment carries its context (sample, process, instrument, operator,
 confidentiality, provenance) in a file that sits next to the data in the project folders. The
